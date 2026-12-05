@@ -9,13 +9,14 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Riego Vanda" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="application-name" content="Riego Vanda" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="icon" type="image/x-icon" href="icons/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="manifest" href="manifest.webmanifest" id="app-manifest" />
   <script>
-    /* Arma un manifest dinámico con start_url ?t=TOKEN si hay código, ANTES de que initToken lo saque de la barra.
+    /* Arma un manifest dinámico con start_url ?t=TOKEN si hay código (en iOS el ?t= se deja en la barra; en Android/desktop initToken lo saca después).
        Íconos y start_url van absolutos (un data:/blob: no resuelve rutas relativas).
        Si no hay token, queda el manifest estático (start_url ./) y la app usa el token de localStorage. */
     (function () {
@@ -144,6 +145,24 @@
           <option value="Nico">Nico</option>
         </select>
       </div>
+    </div>
+
+    <div id="token-needed-box" class="hidden mx-0 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+      <p id="token-needed-text" class="text-xs text-amber-900 leading-snug font-medium">
+        Abrí el link con el código en Safari y volvé a agregarla a inicio.
+      </p>
+      <label class="block text-[11px] text-amber-800">
+        O pegá el código acá
+        <span class="mt-1 flex gap-1.5">
+          <input id="token-paste" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+            class="flex-1 min-w-0 rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+            placeholder="Código del link" />
+          <button id="token-paste-btn" type="button"
+            class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition">
+            Guardar
+          </button>
+        </span>
+      </label>
     </div>
 
     <!-- Primera vez: ¿Quién sos? (Andrea destacada, sin asumir hasta que toquen) -->
@@ -1537,6 +1556,41 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
 
     let appToken = '';
 
+    function isIosDevice() {
+      const ua = navigator.userAgent || '';
+      if (/iPad|iPhone|iPod/i.test(ua)) return true;
+      // iPadOS 13+ a menudo se presenta como Macintosh
+      if (/Macintosh/i.test(ua) && Number(navigator.maxTouchPoints || 0) > 1) return true;
+      return false;
+    }
+
+    function isStandaloneApp() {
+      if (window.navigator.standalone === true) return true;
+      try {
+        if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      } catch (e) { /* ignorar */ }
+      return false;
+    }
+
+    function putTokenInUrl(token) {
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.get('t') === token && !u.hash) return;
+        u.searchParams.set('t', token);
+        u.hash = '';
+        window.history.replaceState(null, '', u.pathname + u.search);
+      } catch (e) { /* ignorar */ }
+    }
+
+    function stripTokenFromUrl() {
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.delete('t');
+        u.hash = '';
+        window.history.replaceState(null, '', u.pathname + u.search);
+      } catch (e) { /* ignorar */ }
+    }
+
     function initToken() {
       let fromUrl = '';
       try {
@@ -1548,18 +1602,59 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       try { stored = window.localStorage.getItem(STORAGE_KEY_TOKEN) || ''; } catch (e) { /* ignorar */ }
       appToken = fromUrl || stored;
       if (fromUrl) {
-        let saved = false;
-        try { window.localStorage.setItem(STORAGE_KEY_TOKEN, fromUrl); saved = true; } catch (e) { /* ignorar */ }
-        // El manifest dinámico del <head> ya se armó con este token, antes de sacarlo de la barra.
-        if (saved) {
-          try {
-            const u = new URL(window.location.href);
-            u.searchParams.delete('t');
-            u.hash = '';
-            window.history.replaceState(null, '', u.pathname + u.search);
-          } catch (e) { /* ignorar */ }
-        }
+        try { window.localStorage.setItem(STORAGE_KEY_TOKEN, fromUrl); } catch (e) { /* ignorar */ }
       }
+      if (appToken && isIosDevice()) {
+        // En iOS Safari y la app de inicio no comparten localStorage: el ?t= tiene que quedar en la URL
+        // para que «Agregar a pantalla de inicio» capture el código.
+        putTokenInUrl(appToken);
+      } else if (fromUrl && !isIosDevice()) {
+        // Android / desktop: lo saco de la barra; queda en localStorage de ese navegador.
+        stripTokenFromUrl();
+      }
+    }
+
+    function tokenNeededMessage() {
+      if (isIosDevice()) {
+        return 'Abrí el link con el código en Safari y volvé a agregarla a inicio.';
+      }
+      return 'Abrí el link con el código y volvé a agregarla a inicio.';
+    }
+
+    function updateTokenNeededBox() {
+      const box = document.getElementById('token-needed-box');
+      if (!box) return;
+      const need = isStandaloneApp() && !appToken;
+      box.classList.toggle('hidden', !need);
+      const text = document.getElementById('token-needed-text');
+      if (text && need) text.textContent = tokenNeededMessage();
+    }
+
+    function applyPastedToken(raw) {
+      const t = String(raw || '').trim();
+      if (t.length < 8) {
+        showToast('El código es demasiado corto');
+        return false;
+      }
+      appToken = t;
+      try { window.localStorage.setItem(STORAGE_KEY_TOKEN, t); } catch (e) { /* ignorar */ }
+      if (isIosDevice()) putTokenInUrl(t);
+      updateTokenNeededBox();
+      updateSyncIdle();
+      syncLastWatered(true);
+      showToast('Código guardado en este dispositivo');
+      return true;
+    }
+
+    function bindTokenPaste() {
+      const btn = document.getElementById('token-paste-btn');
+      const input = document.getElementById('token-paste');
+      if (!btn || !input) return;
+      const go = () => applyPastedToken(input.value);
+      btn.addEventListener('click', go);
+      input.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); go(); }
+      });
     }
 
     function backendConfigured() {
@@ -1568,7 +1663,10 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
 
     function backendProblem() {
       if (!backendConfigured()) return 'El servicio compartido todavía no está configurado.';
-      if (!appToken) return 'Falta el código de acceso. Abrí el link completo que te pasó Nico.';
+      if (!appToken) {
+        if (isStandaloneApp()) return tokenNeededMessage();
+        return 'Falta el código de acceso. Abrí el link completo que te pasó Nico.';
+      }
       return '';
     }
 
@@ -2849,8 +2947,10 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
         updateStatusPill('cache');
       }
       bindEvents();
+      bindTokenPaste();
       renderAll();
       bindByPicker();
+      updateTokenNeededBox();
       updateSyncIdle();
       syncLastWatered(true);
       fetchWeatherData(false);
