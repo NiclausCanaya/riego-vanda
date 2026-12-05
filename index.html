@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta name="referrer" content="no-referrer">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor de Riego Vanda · Sant Andreu</title>
+
+  <!-- Tipografía Inter para legibilidad limpia en móvil -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased selection:bg-emerald-100 selection:text-emerald-900">
+  <!-- Contenedor principal mobile-first -->
+  <div class="w-full max-w-2xl mx-auto px-3 sm:px-4 pt-3 pb-10 space-y-4">
+
+    <!-- ================= CABECERA LIMPIA ================= -->
+    <header class="flex items-center justify-between gap-3 px-1">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+            </svg>
+          </span>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate leading-tight">
+              Riego Vanda · Sant Andreu
+            </h1>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+              <p id="status-text" class="text-[11px] font-medium text-slate-500 truncate">
+                Conectando con Open-Meteo…
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón de actualización manual de clima -->
+      <button
+        id="refresh-btn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition shadow-sm shrink-0"
+        aria-label="Actualizar datos meteorológicos"
+      >
+        <svg id="refresh-icon" class="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10" />
+          <polyline points="1 20 1 14 7 14" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+        <span>Actualizar</span>
+      </button>
+    </header>
+
+    <!-- Estado del riego compartido y quién marca -->
+    <div class="flex items-center justify-between gap-2 px-1 -mt-2">
+      <p id="sync-text" class="text-[11px] font-medium text-slate-500 truncate">Riego compartido…</p>
+      <label class="flex items-center gap-1 text-[11px] text-slate-500 shrink-0">
+        Soy
+        <select id="by-select" class="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-700">
+          <option value="">—</option>
+          <option value="Nico">Nico</option>
+          <option value="Andrea">Andrea</option>
+        </select>
+      </label>
+    </div>
+
+    <!-- ================= 1. CONSULTORIO Y CALCULADORA BOTÁNICA ================= -->
+    <section
+      id="calculator-card"
+      class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden transition-colors"
+      aria-label="Diagnóstico botánico y tiempo de inmersión en fuentón"
+    >
+      <!-- Cabecera de veredicto del Botánico Experto -->
+      <div id="decision-banner" class="p-4 sm:p-5 bg-gradient-to-br from-slate-50 to-white border-b border-slate-100 transition-colors">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+                Veredicto Botánico Experto · Vanda
+              </span>
+            </div>
+
+            <div class="flex items-baseline gap-2 mt-1.5 flex-wrap">
+              <h2 id="rec-minutes" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                Diagnóstico requerido
+              </h2>
+              <span id="rec-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
+                Foto + Fecha
+              </span>
+            </div>
+
+            <p id="rec-summary" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+              Subí una foto clara de las raíces y marcá la fecha exacta del último riego en el calendario para obtener la prescripción exacta.
+            </p>
+          </div>
+
+          <!-- Botón compacto de temporizador (solo visible cuando el experto prescribe minutos > 0) -->
+          <div id="timer-trigger-wrap" class="hidden shrink-0">
+            <button
+              id="timer-toggle-btn"
+              type="button"
+              class="inline-flex flex-col items-center justify-center px-3 py-2 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition shadow-sm"
+            >
+              <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="13" r="8" />
+                <path d="M12 9v4l2.5 1.5" />
+                <path d="M9 2h6" />
+              </svg>
+              <span id="timer-btn-label" class="text-[11px] font-semibold leading-tight">Timer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumen rápido de factores climáticos de Sant Andreu -->
+        <div id="factors-list" class="flex flex-wrap gap-1.5 mt-3"></div>
+
+        <!-- Estado de carga mientras analiza el botánico experto -->
+        <div id="botanist-loading" class="hidden mt-3.5 p-3.5 rounded-2xl bg-white border border-emerald-200 shadow-sm">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 text-emerald-600 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"></circle>
+                <path class="opacity-90" d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-linecap="round"></path>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-800">
+                Analizando raíces con especialista en orquídeas Vanda…
+              </p>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                Evaluando color y turgencia del velamen, puntas activas, días sin riego y clima de Sant Andreu.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de temporizador activo -->
+        <div id="timer-panel" class="hidden mt-3.5 p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" id="timer-dot"></span>
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide" id="timer-status-text">
+                  Raíces en el fuentón
+                </p>
+                <p id="timer-display" class="text-2xl font-extrabold tabular-nums text-slate-900 leading-none mt-0.5">
+                  25:00
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="timer-pause-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 transition"
+              >
+                Pausar
+              </button>
+              <button
+                id="timer-reset-btn"
+                type="button"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 transition"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2.5">
+            <div id="timer-progress" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Informe detallado del botánico experto (aparece tras la evaluación) -->
+        <div id="botanist-report" class="hidden mt-3.5 space-y-2.5">
+          <!-- Diagnóstico visual de raíces -->
+          <div class="p-3 rounded-2xl bg-white border border-slate-200/80">
+            <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Diagnóstico visual de las raíces
+              </p>
+              <span id="report-velamen-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                Velamen
+              </span>
+            </div>
+            <p id="report-root-diagnosis" class="text-xs text-slate-700 leading-relaxed"></p>
+          </div>
+
+          <!-- Criterio botánico + microclima -->
+          <div class="p-3 rounded-2xl bg-white border border-slate-200/80">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              Análisis botánico y microclima (Sant Andreu)
+            </p>
+            <p id="report-botanical-analysis" class="text-xs text-slate-700 leading-relaxed"></p>
+          </div>
+
+          <!-- Protocolo exacto paso a paso -->
+          <div class="p-3 rounded-2xl bg-white border border-slate-200/80">
+            <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Protocolo recomendado
+              </p>
+              <span id="report-water-temp" class="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full"></span>
+            </div>
+            <ul id="report-steps-list" class="space-y-1.5 text-xs text-slate-700"></ul>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+              <p id="report-next-check" class="text-[11px] font-medium text-slate-500"></p>
+              <button
+                id="mark-watered-today-btn"
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 transition"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Marcar riego hecho hoy
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuerpo interactivo: Paso 1 (Foto), Paso 2 (Calendario), Acción y Recordatorios -->
+      <div class="p-4 sm:p-5 space-y-4">
+
+        <!-- Paso 1: Foto actual de las raíces -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              1. Foto actual de las raíces
+            </span>
+            <span id="photo-status-badge" class="text-[11px] font-medium text-slate-400">
+              Requerida para veredicto
+            </span>
+          </div>
+
+          <!-- Inputs ocultos para cámara del sistema (respaldo) y galería -->
+          <input id="photo-camera-input" type="file" accept="image/*" capture="environment" class="sr-only" />
+          <input id="photo-gallery-input" type="file" accept="image/*" class="sr-only" />
+
+          <!-- Estado sin foto -->
+          <div id="photo-empty-box" class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-3.5 text-center transition">
+            <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+              Enfocá de cerca la masa de raíces con buena luz natural (sin flash fuerte) para evaluar el color y turgencia del velamen.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                id="btn-open-camera"
+                type="button"
+                class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 active:scale-95 transition shadow-sm"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <span>Sacar foto</span>
+              </button>
+              <button
+                id="btn-open-gallery"
+                type="button"
+                class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white text-slate-700 border border-slate-200 text-xs font-bold hover:bg-slate-100 active:scale-95 transition"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+                <span>Galería</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Estado con foto cargada (vista previa limpia) -->
+          <div id="photo-preview-box" class="hidden rounded-2xl border border-slate-200 bg-slate-50/70 p-2.5 flex items-center gap-3">
+            <img
+              id="root-photo-preview"
+              alt="Vista previa de las raíces de la Vanda"
+              class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-200"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-slate-800 truncate" id="photo-file-name">
+                Foto de raíces lista
+              </p>
+              <p class="text-[11px] text-emerald-700 font-medium mt-0.5">
+                Lista para inspección del botánico experto
+              </p>
+              <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+                <button
+                  id="btn-retake-camera"
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition"
+                >
+                  Nueva foto
+                </button>
+                <button
+                  id="btn-change-photo"
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 active:scale-95 transition"
+                >
+                  Galería
+                </button>
+                <button
+                  id="btn-remove-photo"
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 transition"
+                >
+                  Quitar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Aviso de respaldo si el entorno embebido bloquea la cámara en vivo -->
+          <div id="camera-fallback-notice" class="hidden mt-2.5 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-left">
+            <p id="camera-fallback-text" class="text-[11px] text-amber-900 leading-snug">
+              Esta vista previa bloqueó la cámara en vivo. Podés usar la cámara nativa del teléfono desde aquí:
+            </p>
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              <label
+                for="photo-camera-input"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 text-white text-[11px] font-bold cursor-pointer active:scale-95 transition"
+              >
+                Abrir cámara del sistema
+              </label>
+              <button
+                id="camera-fallback-dismiss"
+                type="button"
+                class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition"
+              >
+                Ocultar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paso 2: Celda de fecha exacta con calendario interactivo desplegable -->
+        <div class="relative">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label for="date-cell-trigger" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              2. Último día de riego exacto
+            </label>
+            <span id="days-elapsed-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+              Seleccioná una fecha
+            </span>
+          </div>
+
+          <!-- Celda interactiva que despliega el calendario -->
+          <button
+            id="date-cell-trigger"
+            type="button"
+            aria-expanded="false"
+            aria-controls="calendar-popover"
+            class="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50/70 hover:border-slate-300 focus:outline-none focus:border-slate-800 text-left transition active:scale-[0.99]"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-white border border-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p id="selected-date-display" class="text-sm font-bold text-slate-900 truncate">
+                  Tocá para abrir el calendario
+                </p>
+                <p class="text-[11px] text-slate-500 leading-tight mt-0.5">
+                  Marcá el día exacto del último baño en fuentón
+                </p>
+              </div>
+            </div>
+            <svg id="calendar-chevron" class="w-4 h-4 text-slate-500 transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <!-- Calendario desplegable interactivo -->
+          <div
+            id="calendar-popover"
+            class="hidden mt-2 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-lg"
+            role="dialog"
+            aria-label="Calendario de último día de riego"
+          >
+            <!-- Cabecera del mes -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <button
+                id="cal-prev-month"
+                type="button"
+                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center active:scale-95 transition"
+                aria-label="Mes anterior"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+              </button>
+              <p id="cal-month-title" class="text-sm font-bold text-slate-900 capitalize"></p>
+              <button
+                id="cal-next-month"
+                type="button"
+                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none"
+                aria-label="Mes siguiente"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Días de la semana (Lunes a Domingo) -->
+            <div class="grid grid-cols-7 gap-1 text-center mb-1.5">
+              <span class="text-[11px] font-bold text-slate-400">L</span>
+              <span class="text-[11px] font-bold text-slate-400">M</span>
+              <span class="text-[11px] font-bold text-slate-400">X</span>
+              <span class="text-[11px] font-bold text-slate-400">J</span>
+              <span class="text-[11px] font-bold text-slate-400">V</span>
+              <span class="text-[11px] font-bold text-slate-400">S</span>
+              <span class="text-[11px] font-bold text-slate-400">D</span>
+            </div>
+
+            <!-- Grilla de días -->
+            <div id="cal-days-grid" class="grid grid-cols-7 gap-1"></div>
+
+            <!-- Atajos rápidos debajo del calendario -->
+            <div class="flex items-center justify-between gap-1.5 mt-3 pt-2.5 border-t border-slate-100 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" data-quick-days="1" class="cal-quick-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Ayer</button>
+                <button type="button" data-quick-days="3" class="cal-quick-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Hace 3 días</button>
+                <button type="button" data-quick-days="5" class="cal-quick-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Hace 5 días</button>
+              </div>
+              <button
+                id="cal-close-btn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-slate-800"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón de verificación con el Botánico Experto -->
+        <button
+          id="analyze-botanist-btn"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-900 disabled:bg-slate-300 disabled:text-slate-500 text-white text-sm font-extrabold shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+          <span id="analyze-btn-text">Verificar con Botánico Experto</span>
+        </button>
+
+        <!-- Mensaje de error inline (sin alert) -->
+        <div id="botanist-error-box" class="hidden p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-snug"></div>
+
+        <!-- Recordatorios prácticos breves (siempre visibles) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <!-- Hora límite antes de la puesta del sol -->
+          <div id="cutoff-box" class="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50/90 border border-amber-200/80">
+            <div class="w-7 h-7 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15 14" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-amber-800/80">
+                Hora límite hoy
+              </p>
+              <p id="cutoff-time-text" class="text-sm font-extrabold text-amber-950 leading-tight mt-0.5">
+                Sacar antes de las 13:20
+              </p>
+              <p id="cutoff-note-text" class="text-[11px] text-amber-900/80 mt-0.5 leading-snug">
+                Deja margen de luz natural para secar antes de la puesta del sol.
+              </p>
+            </div>
+          </div>
+
+          <!-- Agua templada y cuidado del cuello -->
+          <div class="flex items-start gap-2.5 p-3 rounded-2xl bg-sky-50/90 border border-sky-200/80">
+            <div class="w-7 h-7 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-sky-800/80">
+                Fuentón seguro
+              </p>
+              <p class="text-sm font-extrabold text-sky-950 leading-tight mt-0.5">
+                Agua templada (22–25 °C)
+              </p>
+              <p class="text-[11px] text-sky-900/80 mt-0.5 leading-snug">
+                Nunca fría de la canilla. Sumergí solo las raíces sin mojar el cuello ni axilas de las hojas.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. MONITOR METEOROLÓGICO (4 DÍAS · 8 BLOQUES) ================= -->
+    <section aria-label="Pronóstico de 4 días en Sant Andreu, Barcelona" class="space-y-3">
+      <!-- Encabezado + filtros de jornada -->
+      <div class="flex items-center justify-between gap-2 px-1 flex-wrap">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900 tracking-tight">
+            Clima Sant Andreu · 4 jornadas
+          </h2>
+          <p id="weather-range-subtitle" class="text-[11px] text-slate-500">
+            8 bloques limpios (Día y Noche) · Detectando día actual…
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" role="tablist" aria-label="Filtrar jornada">
+          <button type="button" data-filter="all" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 bg-slate-900 text-white shadow-sm">Todos</button>
+          <button type="button" data-filter="0" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Ayer</button>
+          <button type="button" data-filter="1" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Hoy</button>
+          <button type="button" data-filter="2" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Mañana</button>
+          <button type="button" data-filter="3" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Pasado</button>
+        </div>
+      </div>
+
+      <!-- Contenedor dinámico de las 8 tarjetas (Día y Noche por jornada) -->
+      <div id="weather-blocks-container" class="space-y-4"></div>
+    </section>
+
+    <footer class="text-center pt-2 pb-4">
+      <p class="text-[11px] text-slate-400">
+        Sant Andreu, Barcelona (41.435° N, 2.189° E) · Datos vía Open-Meteo
+      </p>
+    </footer>
+  </div>
+
+  <!-- ================= MODAL DE CÁMARA TRASERA EN VIVO ================= -->
+  <div
+    id="camera-modal"
+    class="fixed inset-0 z-50 bg-slate-950 hidden flex-col justify-between"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Cámara trasera para fotografiar raíces"
+  >
+    <!-- Barra superior -->
+    <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3 bg-gradient-to-b from-black/80 to-transparent z-10">
+      <button
+        id="camera-close-btn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/15 text-white text-xs font-bold backdrop-blur-sm hover:bg-white/25 active:scale-95 transition"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+        Cerrar
+      </button>
+
+      <span class="text-xs font-semibold text-white/90 tracking-wide">
+        Enfocá las raíces de la Vanda
+      </span>
+
+      <button
+        id="camera-switch-btn"
+        type="button"
+        class="w-10 h-10 rounded-2xl bg-white/15 text-white flex items-center justify-center backdrop-blur-sm hover:bg-white/25 active:scale-95 transition"
+        aria-label="Cambiar entre cámara trasera y frontal"
+        title="Cambiar cámara"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+          <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path d="m18 22-3-3 3-3"/>
+          <path d="m6 2 3 3-3 3"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Visor en vivo -->
+    <div class="relative flex-1 flex items-center justify-center overflow-hidden bg-black">
+      <video
+        id="camera-video"
+        autoplay
+        playsinline
+        muted
+        class="w-full h-full object-cover"
+      ></video>
+
+      <!-- Guía sutil de encuadre para el velamen -->
+      <div class="pointer-events-none absolute inset-6 sm:inset-12 border-2 border-white/40 rounded-3xl flex items-end justify-center pb-3">
+        <span class="px-3 py-1 rounded-full bg-black/60 text-white text-[11px] font-medium backdrop-blur-sm">
+          Acercate con luz natural · Sin flash
+        </span>
+      </div>
+    </div>
+
+    <!-- Controles inferiores de disparo -->
+    <div class="px-6 py-6 bg-gradient-to-t from-black/90 via-black/75 to-transparent flex items-center justify-center gap-6 z-10">
+      <button
+        id="camera-shutter-btn"
+        type="button"
+        aria-label="Tomar foto de las raíces"
+        class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border-4 border-white p-1.5 flex items-center justify-center active:scale-90 transition shadow-lg"
+      >
+        <span class="w-full h-full rounded-full bg-white block"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Notificación toast sutil (sin usar alert) -->
+  <div
+    id="toast"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-all duration-300 translate-y-2 max-w-[90vw] text-center"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+  <script>
+    /**
+     * =========================================================================
+     * MONITOR DE RIEGO VANDA · SANT ANDREU, BARCELONA
+     * =========================================================================
+     * - Detecta automáticamente la fecha y hora actual en Barcelona (Europe/Madrid)
+     *   al abrirse, al volver a la pestaña/app y periódicamente cada 30 min.
+     * - Consulta automáticamente a Open-Meteo (past_days=1, forecast_days=4 para
+     *   incluir la madrugada completa de "Pasado mañana") y construye los 8 bloques
+     *   (Ayer, Hoy, Mañana, Pasado mañana · Día y Noche).
+     * - Guarda caché diaria del clima real en el dispositivo y mantiene respaldo
+     *   calibrado si no hay conexión externa.
+     * - Consultorio multimodal con Botánico Experto (Gemini API) cruzando foto
+     *   real de raíces (cámara trasera en vivo o galería), calendario de último
+     *   riego exacto y microclima de interior luminoso.
+     */
+
+    const OPEN_METEO_URL =
+      'https://api.open-meteo.com/v1/forecast?latitude=41.435&longitude=2.189' +
+      '&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m' +
+      '&daily=sunrise,sunset&timezone=Europe%2FMadrid&past_days=1&forecast_days=4';
+
+    // --- Backend (Google Apps Script web app) -------------------------------
+    // La clave de Gemini NO está en esta página: vive en el backend.
+    // La URL del web app no es secreta. Se pega acá después de implementarlo.
+    const BACKEND_URL = 'PEGAR_URL_WEBAPP';
+    const STORAGE_KEY_TOKEN = 'vanda_sant_andreu_token';
+    const STORAGE_KEY_BY = 'vanda_sant_andreu_by';
+    const STORAGE_KEY_PENDING = 'vanda_sant_andreu_pending_iso';
+    const SYNC_MIN_GAP_MS = 10 * 1000; // no consultar el riego más de 1 vez cada 10 s
+
+    const STORAGE_KEY_LAST_WATERED = 'vanda_sant_andreu_last_watered_iso';
+    const STORAGE_KEY_WEATHER_CACHE = 'vanda_sant_andreu_weather_cache_v2';
+    const AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1000; // 30 minutos
+    const RESUME_STALE_MS = 15 * 60 * 1000; // 15 minutos al volver a la app
+
+    const MONTHS_ES = [
+      'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+      'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+    ];
+    const MONTHS_SHORT_ES = [
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    ];
+    const DAYS_SHORT_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const DAYS_FULL_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+    /**
+     * Skill de Botánico Experto especialista en cultivo de orquídeas Vanda a raíz desnuda
+     * en cesta colgante en interior luminoso de clima mediterráneo (Sant Andreu, Barcelona).
+     */
+    const BOTANIST_SYSTEM_PROMPT = `Sos un botánico especialista de primer nivel en cultivo de orquídeas monopodiales del género Vanda (a raíz desnuda en cesta colgante, en interior luminoso de un piso en Sant Andreu, Barcelona).
+
+Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisión clínica, cruzando:
+1) INSPECCIÓN VISUAL REAL DE LA FOTO DE LAS RAÍCES (prioridad máxima):
+   - Verificá primero si la foto realmente muestra raíces de orquídea Vanda (isRootPhotoValid). Si la imagen no muestra raíces o es ilegible, marcá isRootPhotoValid = false y explicá amablemente cómo sacar una foto nítida.
+   - Evaluá el velamen:
+     * Blanco tiza / gris plateado uniforme = velamen seco, listo para absorber agua.
+     * Verde vivo / verde oscuro = velamen aún saturado de agua (NO regar).
+     * Zonas arrugadas, chupadas, aplanadas o con surcos longitudinales = deshidratación marcada que exige inmersión profunda de recuperación.
+     * Zonas marrones blandas, negruzcas o fofas = pudrición / necrosis (reducir humedad, revisar drenaje y no sobre-sumergir).
+     * Puntas apicales verdes o violáceas brillantes = crecimiento activo con mayor demanda hídrica.
+2) FISIOLOGÍA DE VANDA EN INTERIOR DE BARCELONA (MUY IMPORTANTE):
+   - La planta vive en INTERIOR luminoso (18–22 °C de día, 15–18 °C de noche), NO a la intemperie.
+   - Las mínimas nocturnas EXTERIORES de 4–10 °C en Barcelona NO congelan la planta; al contrario, en invierno suele haber calefacción encendida en el piso, lo que seca el aire interior mucho más que la humedad relativa exterior.
+   - El clima exterior te sirve para evaluar: radiación solar/nubosidad (velocidad de fotosíntesis y secado), hora exacta de la puesta del sol (margen de horas de luz para secar antes de la noche) y tendencia ambiental.
+   - ERROR GRAVE QUE DEBÉS EVITAR: Nunca recetes un simple remojo de 5–10 minutos a una Vanda a raíz desnuda que lleva 4, 5 o más días sin regarse y tiene raíces gris plateado/secas. El velamen deshidratado de la Vanda necesita inmersión suficiente para saturarse por completo hasta ponerse verde brillante y turgente:
+     * 0 min (No regar hoy): si las raíces en la foto aún se ven mayormente verdes/húmedas, si hay riesgo de pudrición activa húmeda, o si ya pasó la hora límite y quedan menos de ~3 horas de luz natural antes del ocaso (en ese caso prescribí 0 min hoy e indicá los minutos exactos para mañana temprano).
+     * 15–20 min (Baño de mantenimiento): raíces plateadas pero turgentes y lisas, pasaron 2–3 días desde el último riego, o días muy nublados/húmedos con secado más lento.
+     * 25–30 min (Inmersión completa): raíces claramente gris plateado secas tras 3–5 días sin riego, con margen de luz suficiente antes del atardecer.
+     * 30–45 min (Inmersión profunda de recuperación): pasaron 5+ días sin riego y las raíces se ven muy secas, plateadas o con signos de arrugamiento/deshidratación (usar agua templada 24–26 °C).
+3) FORMATO DE RESPUESTA:
+   - Respondé en español claro, cercano y científicamente riguroso, sin relleno.
+   - Devolvé ÚNICAMENTE el JSON estructurado que coincide con el esquema solicitado.`;
+
+    /**
+     * Plantilla de respaldo calibrada con Sant Andreu.
+     * Sus fechas se alinean dinámicamente al día real detectado en Barcelona (Ayer, Hoy, Mañana, Pasado).
+     */
+    const FALLBACK_TEMPLATE = [
+      {
+        offset: -1,
+        roleLabel: 'Ayer',
+        isPast: true,
+        isToday: false,
+        day: {
+          temp: 15,
+          humidity: 76,
+          rainProb: 5,
+          windSpeed: 10,
+          windDir: 'ONO',
+          cloudCover: 65,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+          sunrise: '07:59',
+          sunset: '17:21',
+        },
+        night: {
+          temp: 8,
+          humidity: 86,
+          rainProb: 5,
+          windSpeed: 11,
+          windDir: 'NO',
+          cloudCover: 55,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+        },
+      },
+      {
+        offset: 0,
+        roleLabel: 'Hoy',
+        isPast: false,
+        isToday: true,
+        day: {
+          temp: 16,
+          humidity: 77,
+          rainProb: 2,
+          windSpeed: 8,
+          windDir: 'OSO',
+          cloudCover: 52,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+          sunrise: '08:00',
+          sunset: '17:21',
+        },
+        night: {
+          temp: 6,
+          humidity: 92,
+          rainProb: 7,
+          windSpeed: 13,
+          windDir: 'ONO',
+          cloudCover: 48,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+        },
+      },
+      {
+        offset: 1,
+        roleLabel: 'Mañana',
+        isPast: false,
+        isToday: false,
+        day: {
+          temp: 15,
+          humidity: 81,
+          rainProb: 7,
+          windSpeed: 12,
+          windDir: 'N',
+          cloudCover: 58,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+          sunrise: '08:01',
+          sunset: '17:21',
+        },
+        night: {
+          temp: 7,
+          humidity: 90,
+          rainProb: 15,
+          windSpeed: 10,
+          windDir: 'NNO',
+          cloudCover: 52,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+        },
+      },
+      {
+        offset: 2,
+        roleLabel: 'Pasado mañana',
+        isPast: false,
+        isToday: false,
+        day: {
+          temp: 16,
+          humidity: 72,
+          rainProb: 6,
+          windSpeed: 13,
+          windDir: 'NNE',
+          cloudCover: 45,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+          sunrise: '08:02',
+          sunset: '17:21',
+        },
+        night: {
+          temp: 4,
+          humidity: 81,
+          rainProb: 5,
+          windSpeed: 12,
+          windDir: 'NNO',
+          cloudCover: 18,
+          condition: { type: 'clear', label: 'Mayormente despejado' },
+        },
+      },
+    ];
+
+    // =========================================================================
+    // UTILIDADES DE FECHA Y HORA EN BARCELONA (Europe/Madrid)
+    // =========================================================================
+
+    function getBarcelonaNowParts() {
+      const now = new Date();
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Europe/Madrid',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).formatToParts(now);
+
+        const getPart = (type) => Number(parts.find((p) => p.type === type)?.value);
+        const year = getPart('year');
+        const month = getPart('month');
+        const day = getPart('day');
+        const rawHour = getPart('hour');
+        const hour = rawHour === 24 ? 0 : rawHour;
+        const minute = getPart('minute');
+
+        if (![year, month, day, hour, minute].some(Number.isNaN)) {
+          return {
+            year,
+            month,
+            day,
+            hour,
+            minute,
+            iso: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+            timeHHMM: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+          };
+        }
+      } catch (e) {
+        // Fallback a hora local del dispositivo
+      }
+
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      const hour = now.getHours();
+      const minute = now.getMinutes();
+      return {
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        iso: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        timeHHMM: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+      };
+    }
+
+    function getTodayBarcelonaDate() {
+      const p = getBarcelonaNowParts();
+      return new Date(p.year, p.month - 1, p.day);
+    }
+
+    function toLocalISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseLocalISO(isoStr) {
+      if (!isoStr || typeof isoStr !== 'string') return null;
+      const parts = isoStr.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function formatSpanishDate(isoStr) {
+      const d = parseLocalISO(isoStr);
+      if (!d) return { shortDate: isoStr, fullDate: isoStr };
+      const dow = d.getDay();
+      const dayNum = d.getDate();
+      const dayPad = String(dayNum).padStart(2, '0');
+      const monthShort = MONTHS_SHORT_ES[d.getMonth()];
+      return {
+        shortDate: `${DAYS_SHORT_ES[dow]} ${dayPad}`,
+        fullDate: `${DAYS_FULL_ES[dow]} ${dayNum} ${monthShort}`,
+      };
+    }
+
+    function buildDynamicFallbackDays() {
+      const today = getTodayBarcelonaDate();
+      return FALLBACK_TEMPLATE.map((tpl, idx) => {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + tpl.offset);
+        const dateISO = toLocalISO(d);
+        const { shortDate, fullDate } = formatSpanishDate(dateISO);
+        return {
+          dayIndex: idx,
+          roleLabel: tpl.roleLabel,
+          dateISO,
+          shortDate,
+          fullDate,
+          isPast: tpl.isPast,
+          isToday: tpl.isToday,
+          day: { ...tpl.day, condition: { ...tpl.day.condition } },
+          night: { ...tpl.night, condition: { ...tpl.night.condition } },
+        };
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Estado global de la aplicación
+    const initialBarcelonaToday = getTodayBarcelonaDate();
+    const state = {
+      photoBase64: null,
+      photoMimeType: 'image/jpeg',
+      photoFileName: '',
+      cameraStream: null,
+      cameraFacingMode: 'environment',
+      lastWateredISO: null, // 'YYYY-MM-DD'
+      calendarOpen: false,
+      calendarViewYear: initialBarcelonaToday.getFullYear(),
+      calendarViewMonth: initialBarcelonaToday.getMonth(),
+      isAnalyzing: false,
+      botanistVerdict: null,
+
+      activeFilter: 'all', // 'all' | '0' | '1' | '2' | '3'
+      daysData: buildDynamicFallbackDays(),
+      dataSource: 'fallback', // 'live' | 'cache' | 'fallback'
+      isLive: false,
+      lastUpdated: null,
+      detectedTodayISO: toLocalISO(initialBarcelonaToday),
+      isFetchingWeather: false,
+      recommendedTimerMinutes: 0,
+      toastTimeoutId: null,
+      timer: {
+        intervalId: null,
+        totalSeconds: 0,
+        remainingSeconds: 0,
+        running: false,
+        visible: false,
+      },
+    };
+
+    // =========================================================================
+    // PERSISTENCIA SEGURA Y NOTIFICACIONES
+    // =========================================================================
+
+    function getDaysSinceLastWatering() {
+      const lastDate = parseLocalISO(state.lastWateredISO);
+      if (!lastDate) return null;
+      const today = getTodayBarcelonaDate();
+      const diffMs = today.getTime() - lastDate.getTime();
+      return Math.max(0, Math.round(diffMs / 86400000));
+    }
+
+    function loadSavedPreferences() {
+      try {
+        const savedISO = window.localStorage.getItem(STORAGE_KEY_LAST_WATERED);
+        const parsed = parseLocalISO(savedISO);
+        if (parsed && parsed <= getTodayBarcelonaDate()) {
+          state.lastWateredISO = savedISO;
+          state.calendarViewYear = parsed.getFullYear();
+          state.calendarViewMonth = parsed.getMonth();
+        }
+      } catch (e) {
+        // Algunos entornos sandbox restringen localStorage
+      }
+    }
+
+    function saveLastWateredDate() {
+      try {
+        if (state.lastWateredISO) {
+          window.localStorage.setItem(STORAGE_KEY_LAST_WATERED, state.lastWateredISO);
+        }
+      } catch (e) {
+        // Ignorar si el almacenamiento está restringido
+      }
+    }
+
+    function loadCachedWeatherForToday() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY_WEATHER_CACHE);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        const todayISO = getBarcelonaNowParts().iso;
+        if (
+          cached &&
+          cached.todayISO === todayISO &&
+          Array.isArray(cached.daysData) &&
+          cached.daysData.length === 4
+        ) {
+          state.daysData = cached.daysData;
+          state.dataSource = 'cache';
+          state.isLive = false;
+          state.lastUpdated = cached.updatedAt ? new Date(cached.updatedAt) : null;
+          state.detectedTodayISO = todayISO;
+          return true;
+        }
+      } catch (e) {
+        // Ignorar caché corrupta o bloqueada
+      }
+      return false;
+    }
+
+    function saveCachedWeather(daysData, todayISO) {
+      try {
+        window.localStorage.setItem(
+          STORAGE_KEY_WEATHER_CACHE,
+          JSON.stringify({
+            todayISO,
+            updatedAt: new Date().toISOString(),
+            daysData,
+          })
+        );
+      } catch (e) {
+        // Ignorar si localStorage no está disponible
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(state.toastTimeoutId);
+      state.toastTimeoutId = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    // =========================================================================
+    // PROCESAMIENTO DE DATOS METEOROLÓGICOS (OPEN-METEO)
+    // =========================================================================
+
+    function windDegreesToDir(deg) {
+      if (typeof deg !== 'number' || Number.isNaN(deg)) return 'N';
+      const dirs = [
+        'N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+        'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO',
+      ];
+      const idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+      return dirs[idx];
+    }
+
+    function mapWeatherCode(code, avgCloud) {
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) {
+        return { type: 'rain', label: code >= 95 ? 'Tormenta' : 'Lluvia' };
+      }
+      if (code === 0) {
+        return { type: 'clear', label: 'Despejado' };
+      }
+      if (code === 1) {
+        return { type: 'clear', label: 'Mayormente despejado' };
+      }
+      if (code === 2) {
+        return { type: 'partly', label: 'Parcialmente cubierto' };
+      }
+      if (code === 3 || code === 45 || code === 48) {
+        return { type: 'cloudy', label: code >= 45 ? 'Niebla / bruma' : 'Nublado' };
+      }
+      if (avgCloud >= 75) return { type: 'cloudy', label: 'Nublado' };
+      if (avgCloud >= 30) return { type: 'partly', label: 'Parcialmente cubierto' };
+      return { type: 'clear', label: 'Despejado' };
+    }
+
+    function summarizeSegment(indices, hourly, isNight) {
+      const valid = indices.filter((i) => i >= 0 && i < hourly.time.length);
+      if (valid.length === 0) {
+        return {
+          temp: isNight ? 7 : 15,
+          humidity: isNight ? 85 : 75,
+          rainProb: 5,
+          windSpeed: 10,
+          windDir: 'N',
+          cloudCover: 50,
+          condition: { type: 'partly', label: 'Parcialmente cubierto' },
+        };
+      }
+
+      const temps = valid.map((i) => hourly.temperature_2m?.[i]).filter((v) => typeof v === 'number');
+      const hums = valid.map((i) => hourly.relative_humidity_2m?.[i]).filter((v) => typeof v === 'number');
+      const probs = valid.map((i) => hourly.precipitation_probability?.[i]).filter((v) => typeof v === 'number');
+      const precips = valid.map((i) => hourly.precipitation?.[i]).filter((v) => typeof v === 'number');
+      const winds = valid.map((i) => hourly.wind_speed_10m?.[i]).filter((v) => typeof v === 'number');
+      const dirs = valid.map((i) => hourly.wind_direction_10m?.[i]).filter((v) => typeof v === 'number');
+      const clouds = valid.map((i) => hourly.cloud_cover?.[i]).filter((v) => typeof v === 'number');
+      const codes = valid.map((i) => hourly.weather_code?.[i]).filter((v) => typeof v === 'number');
+
+      const avg = (arr, fallback) =>
+        arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : fallback;
+
+      const temp = temps.length
+        ? Math.round(isNight ? Math.min(...temps) : Math.max(...temps))
+        : isNight ? 7 : 15;
+      const humidity = Math.round(avg(hums, isNight ? 85 : 75));
+      const maxProb = probs.length ? Math.round(Math.max(...probs)) : 0;
+      const totalPrecip = precips.reduce((a, b) => a + b, 0);
+      const rainProb = maxProb > 0 ? maxProb : totalPrecip >= 0.4 ? 80 : totalPrecip > 0 ? 40 : 5;
+      const windSpeed = Math.round(avg(winds, 10));
+
+      // Promedio vectorial de dirección del viento
+      let windDir = 'N';
+      if (dirs.length) {
+        const sinSum = dirs.reduce((acc, deg) => acc + Math.sin((deg * Math.PI) / 180), 0);
+        const cosSum = dirs.reduce((acc, deg) => acc + Math.cos((deg * Math.PI) / 180), 0);
+        const avgDeg = (Math.atan2(sinSum, cosSum) * 180) / Math.PI;
+        windDir = windDegreesToDir(avgDeg);
+      }
+
+      const cloudCover = Math.round(avg(clouds, 50));
+
+      // Código meteorológico dominante (priorizando lluvia/tormenta si ocurrió en el bloque)
+      const rainCode = codes.find((c) => c >= 51);
+      let dominantCode = rainCode;
+      if (dominantCode === undefined && codes.length) {
+        const freq = {};
+        let bestCount = 0;
+        codes.forEach((c) => {
+          freq[c] = (freq[c] || 0) + 1;
+          if (freq[c] > bestCount) {
+            bestCount = freq[c];
+            dominantCode = c;
+          }
+        });
+      }
+
+      return {
+        temp,
+        humidity,
+        rainProb,
+        windSpeed,
+        windDir,
+        cloudCover,
+        condition: mapWeatherCode(dominantCode, cloudCover),
+      };
+    }
+
+    function processOpenMeteoData(json) {
+      if (!json || !json.hourly || !json.daily || !Array.isArray(json.daily.time)) {
+        throw new Error('Estructura de datos Open-Meteo incompleta');
+      }
+
+      const { hourly, daily } = json;
+      const todayISO = getBarcelonaNowParts().iso;
+
+      // Detectar exactamente cuál índice corresponde a Hoy en Barcelona (Europe/Madrid)
+      let todayIdx = daily.time.indexOf(todayISO);
+      if (todayIdx < 1) {
+        todayIdx = 1; // Open-Meteo con past_days=1 ubica ayer en 0 y hoy en 1
+      }
+
+      const startIdx = Math.max(0, todayIdx - 1);
+      const roleLabels = ['Ayer', 'Hoy', 'Mañana', 'Pasado mañana'];
+      const result = [];
+
+      for (let offset = 0; offset < 4; offset++) {
+        const srcIdx = startIdx + offset;
+        if (srcIdx >= daily.time.length) break;
+
+        const dateISO = daily.time[srcIdx];
+        const nextDateISO = daily.time[srcIdx + 1] || null;
+        const { shortDate, fullDate } = formatSpanishDate(dateISO);
+
+        const dayIndices = [];
+        const nightIndices = [];
+
+        hourly.time.forEach((timestamp, idx) => {
+          const [tsDate, tsTime] = timestamp.split('T');
+          const hour = parseInt(tsTime.slice(0, 2), 10);
+
+          // Franja Día: 08:00 a 19:00
+          if (tsDate === dateISO && hour >= 8 && hour <= 19) {
+            dayIndices.push(idx);
+          }
+
+          // Franja Noche: 20:00 a 23:00 del día actual + madrugada 00:00 a 07:00 del día siguiente
+          if (tsDate === dateISO && hour >= 20) {
+            nightIndices.push(idx);
+          } else if (nextDateISO && tsDate === nextDateISO && hour <= 7) {
+            nightIndices.push(idx);
+          } else if (!nextDateISO && tsDate === dateISO && hour <= 7) {
+            nightIndices.push(idx);
+          }
+        });
+
+        const daySummary = summarizeSegment(dayIndices, hourly, false);
+        const nightSummary = summarizeSegment(nightIndices, hourly, true);
+
+        const sunriseRaw = daily.sunrise?.[srcIdx] || `${dateISO}T08:00`;
+        const sunsetRaw = daily.sunset?.[srcIdx] || `${dateISO}T17:21`;
+
+        result.push({
+          dayIndex: offset,
+          roleLabel: roleLabels[offset] || shortDate,
+          dateISO,
+          shortDate,
+          fullDate,
+          isPast: offset === 0,
+          isToday: offset === 1,
+          day: {
+            ...daySummary,
+            sunrise: sunriseRaw.split('T')[1]?.slice(0, 5) || '08:00',
+            sunset: sunsetRaw.split('T')[1]?.slice(0, 5) || '17:21',
+          },
+          night: nightSummary,
+        });
+      }
+
+      if (result.length < 4) {
+        throw new Error('Se esperaban 4 jornadas meteorológicas');
+      }
+      return result;
+    }
+
+    function updateStatusPill(source, note) {
+      const dot = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      if (!dot || !text) return;
+
+      const todayObj = state.daysData[1];
+      const todayShort = todayObj ? todayObj.shortDate : '';
+      const timeStr = state.lastUpdated
+        ? state.lastUpdated.toLocaleTimeString('es-ES', {
+            timeZone: 'Europe/Madrid',
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
+
+      if (source === 'live') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        text.textContent = `En vivo · Hoy ${todayShort} · ${timeStr}`;
+      } else if (source === 'cache') {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-500 shrink-0';
+        text.textContent = `Guardado hoy (${todayShort}) · ${timeStr || 'Sant Andreu'}`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        text.textContent = note || `Respaldo calibrado · Hoy ${todayShort}`;
+      }
+    }
+
+    async function fetchWeatherData(isManual = false) {
+      if (state.isFetchingWeather) return;
+      state.isFetchingWeather = true;
+
+      const icon = document.getElementById('refresh-icon');
+      const btn = document.getElementById('refresh-btn');
+      if (icon) icon.classList.add('animate-spin');
+      if (btn) btn.disabled = true;
+
+      const todayISO = getBarcelonaNowParts().iso;
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 7500);
+        const resp = await fetch(OPEN_METEO_URL, {
+          cache: 'no-cache',
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        const parsedDays = processOpenMeteoData(json);
+
+        state.daysData = parsedDays;
+        state.dataSource = 'live';
+        state.isLive = true;
+        state.lastUpdated = new Date();
+        state.detectedTodayISO = todayISO;
+
+        saveCachedWeather(parsedDays, todayISO);
+        updateStatusPill('live');
+        renderAll();
+        if (isManual) showToast('Clima de Sant Andreu actualizado en vivo');
+      } catch (err) {
+        const hasTodayCache = loadCachedWeatherForToday();
+        if (hasTodayCache) {
+          updateStatusPill('cache');
+        } else {
+          state.daysData = buildDynamicFallbackDays();
+          state.dataSource = 'fallback';
+          state.isLive = false;
+          state.detectedTodayISO = todayISO;
+          updateStatusPill('fallback', 'Sin conexión externa · Respaldo calibrado');
+        }
+        renderAll();
+        if (isManual) {
+          showToast(
+            hasTodayCache
+              ? 'Sin conexión externa: mostrando último clima real guardado hoy'
+              : 'Vista sin conexión externa: usando respaldo calibrado de Sant Andreu'
+          );
+        }
+      } finally {
+        state.isFetchingWeather = false;
+        if (icon) icon.classList.remove('animate-spin');
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function checkDateRolloverAndAutoRefresh() {
+      const nowParts = getBarcelonaNowParts();
+      const dayChanged = nowParts.iso !== state.detectedTodayISO;
+      const isStale =
+        !state.lastUpdated || Date.now() - state.lastUpdated.getTime() >= RESUME_STALE_MS;
+
+      if (dayChanged) {
+        state.detectedTodayISO = nowParts.iso;
+        const todayDate = getTodayBarcelonaDate();
+        state.calendarViewYear = todayDate.getFullYear();
+        state.calendarViewMonth = todayDate.getMonth();
+        state.botanistVerdict = null;
+        fetchWeatherData(false);
+        return;
+      }
+
+      if (isStale) {
+        fetchWeatherData(false);
+      } else {
+        // Recalcula hora límite (cutoff) aunque los datos sigan frescos
+        renderCalculator();
+      }
+    }
+
+    // =========================================================================
+    // MOTOR AGRONÓMICO: HORA LÍMITE + ANÁLISIS MULTIMODAL DEL BOTÁNICO EXPERTO
+    // =========================================================================
+
+    function calculateCutoffTime(sunsetHHMM, slowDrying) {
+      const [h, m] = sunsetHHMM.split(':').map(Number);
+      const totalSunsetMin = h * 60 + m;
+      const marginHours = slowDrying ? 4 : 3;
+      const cutoffTotal = Math.max(9 * 60, totalSunsetMin - marginHours * 60);
+      const cH = Math.floor(cutoffTotal / 60);
+      const cM = Math.floor((cutoffTotal % 60) / 5) * 5;
+      const cutoffStr = `${String(cH).padStart(2, '0')}:${String(cM).padStart(2, '0')}`;
+
+      const bcnNow = getBarcelonaNowParts();
+      const nowMinutes = bcnNow.hour * 60 + bcnNow.minute;
+      const isPastCutoff = nowMinutes > cutoffTotal;
+
+      return { cutoffStr, marginHours, sunsetHHMM, isPastCutoff };
+    }
+
+    function getClimateSummary() {
+      const [ayer, hoy, manana, pasado] = state.daysData;
+      const avgDayHumPastToday = Math.round((ayer.day.humidity + hoy.day.humidity) / 2);
+      const avgDayHumNext2 = Math.round((manana.day.humidity + pasado.day.humidity) / 2);
+      const minNightTemp = Math.min(hoy.night.temp, manana.night.temp, pasado.night.temp);
+      const avgCloudPastToday = Math.round((ayer.day.cloudCover + hoy.day.cloudCover) / 2);
+      const slowDrying = avgDayHumPastToday >= 78 && avgCloudPastToday >= 60;
+      const cutoff = calculateCutoffTime(hoy.day.sunset, slowDrying);
+
+      const factors = [
+        {
+          text: `Hum. ext. ayer+hoy: ${avgDayHumPastToday}%`,
+          tone: avgDayHumPastToday >= 75 ? 'warn' : avgDayHumPastToday < 65 ? 'good' : 'neutral',
+        },
+        {
+          text: `Mín. ext. nocturna: ${minNightTemp} °C`,
+          tone: minNightTemp < 10 ? 'warn' : 'good',
+        },
+        {
+          text: `Ocaso hoy: ${hoy.day.sunset}`,
+          tone: cutoff.isPastCutoff ? 'danger' : 'neutral',
+        },
+      ];
+
+      return {
+        ayer,
+        hoy,
+        manana,
+        pasado,
+        avgDayHumPastToday,
+        avgDayHumNext2,
+        minNightTemp,
+        cutoff,
+        factors,
+      };
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer la imagen seleccionada.'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Formato de imagen no compatible.'));
+          img.onload = () => {
+            const maxDim = 1024;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width >= height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+            const base64 = dataUrl.split(',')[1];
+            resolve({ dataUrl, base64, mimeType: 'image/jpeg' });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // BACKEND COMPARTIDO (Apps Script): token, análisis Gemini y último riego
+    // =========================================================================
+
+    let appToken = '';
+
+    function initToken() {
+      let fromUrl = '';
+      try {
+        const q = new URLSearchParams(window.location.search).get('t');
+        const h = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('t');
+        fromUrl = (q || h || '').trim();
+      } catch (e) { /* ignorar */ }
+      let stored = '';
+      try { stored = window.localStorage.getItem(STORAGE_KEY_TOKEN) || ''; } catch (e) { /* ignorar */ }
+      appToken = fromUrl || stored;
+      if (fromUrl) {
+        let saved = false;
+        try { window.localStorage.setItem(STORAGE_KEY_TOKEN, fromUrl); saved = true; } catch (e) { /* ignorar */ }
+        // Si quedó guardado en el dispositivo, saco el código de la barra de direcciones
+        if (saved) {
+          try {
+            const u = new URL(window.location.href);
+            u.searchParams.delete('t');
+            u.hash = '';
+            window.history.replaceState(null, '', u.pathname + u.search);
+          } catch (e) { /* ignorar */ }
+        }
+      }
+    }
+
+    function backendConfigured() {
+      return /^https:\/\/script\.google\.com\//.test(BACKEND_URL);
+    }
+
+    function backendProblem() {
+      if (!backendConfigured()) return 'El servicio compartido todavía no está configurado.';
+      if (!appToken) return 'Falta el código de acceso. Abrí el link completo que te pasó Nico.';
+      return '';
+    }
+
+    function getBy() {
+      try { return window.localStorage.getItem(STORAGE_KEY_BY) || ''; } catch (e) { return ''; }
+    }
+
+    async function backendCall(method, body, timeoutMs) {
+      const problem = backendProblem();
+      if (problem) {
+        const err = new Error(problem);
+        err.userMessage = problem;
+        throw err;
+      }
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+      try {
+        let response;
+        if (method === 'GET') {
+          const url = BACKEND_URL + '?action=' + encodeURIComponent(body.action) + '&t=' + encodeURIComponent(appToken);
+          response = await fetch(url, { method: 'GET', signal: ctrl ? ctrl.signal : undefined });
+        } else {
+          // text/plain evita el preflight CORS que Apps Script no contesta
+          response = await fetch(BACKEND_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({ t: appToken }, body)),
+            signal: ctrl ? ctrl.signal : undefined,
+          });
+        }
+        if (!response.ok) throw new Error('Servicio no disponible (' + response.status + ')');
+        const data = await response.json();
+        if (!data || data.ok !== true) {
+          const err = new Error((data && data.message) || 'Respuesta inválida del servicio');
+          if (data && data.error === 'token') {
+            err.userMessage = 'El código de acceso no es válido. Pedile a Nico el link completo.';
+          } else if (data && (data.error === 'sin_clave' || data.error === 'gemini')) {
+            err.userMessage = data.message || 'El botánico no está disponible ahora.';
+          }
+          throw err;
+        }
+        return data;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    // Mantiene el nombre original: ahora llama al backend, que usa la clave guardada en el servidor.
+    async function fetchGeminiWithBackoff(payload, maxRetries = 1) {
+      let lastError = null;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const data = await backendCall('POST', { action: 'analizar', payload }, 90000);
+          return data.result;
+        } catch (err) {
+          lastError = err;
+          if (err.userMessage) throw err; // configuración o código: reintentar no sirve
+          if (attempt < maxRetries) {
+            await new Promise((r) => setTimeout(r, 2000));
+          }
+        }
+      }
+      throw lastError || new Error('No se pudo conectar con el servicio de análisis botánico.');
+    }
+
+    let lastSyncAt = 0;
+    let syncInFlight = false;
+
+    function setSyncText(text, tone) {
+      const el = document.getElementById('sync-text');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'text-[11px] font-medium truncate ' +
+        (tone === 'ok' ? 'text-emerald-700' : tone === 'warn' ? 'text-amber-700' : 'text-slate-500');
+    }
+
+    function describeSync(by, updatedAt) {
+      let when = '';
+      const d = updatedAt ? new Date(updatedAt) : null;
+      if (d && !isNaN(d.getTime())) {
+        try {
+          when = ' · ' + d.toLocaleString('es-ES', {
+            timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+          });
+        } catch (e) { /* ignorar */ }
+      }
+      return 'Riego compartido' + (by ? ' · marcó ' + by : '') + when;
+    }
+
+    function readPending() {
+      try { return window.localStorage.getItem(STORAGE_KEY_PENDING) || ''; } catch (e) { return ''; }
+    }
+    function writePending(iso) {
+      try {
+        if (iso) window.localStorage.setItem(STORAGE_KEY_PENDING, iso);
+        else window.localStorage.removeItem(STORAGE_KEY_PENDING);
+      } catch (e) { /* ignorar */ }
+    }
+
+    function applyRemoteWatering(iso) {
+      const parsed = parseLocalISO(iso);
+      if (!parsed || parsed > getTodayBarcelonaDate()) return false;
+      if (state.lastWateredISO === iso) return false;
+      state.lastWateredISO = iso;
+      state.calendarViewYear = parsed.getFullYear();
+      state.calendarViewMonth = parsed.getMonth();
+      state.botanistVerdict = null;
+      saveLastWateredDate();
+      renderAll();
+      return true;
+    }
+
+    // Escribe el último riego en el backend (con localStorage como respaldo si falla).
+    async function pushLastWatered(iso) {
+      if (backendProblem()) { writePending(''); updateSyncIdle(); return; }
+      writePending(iso);
+      setSyncText('Guardando riego compartido…', 'info');
+      try {
+        const r = await backendCall('POST', { action: 'setRiego', iso, by: getBy() }, 20000);
+        writePending('');
+        setSyncText(describeSync(r.by, r.updatedAt), 'ok');
+      } catch (err) {
+        setSyncText('No pude guardar el riego compartido; queda en este dispositivo y reintento después.', 'warn');
+      }
+    }
+
+    function updateSyncIdle() {
+      const problem = backendProblem();
+      if (problem) setSyncText(problem + ' El clima funciona igual.', 'warn');
+    }
+
+    // Lee el último riego compartido (al abrir y al volver a la app).
+    async function syncLastWatered(force) {
+      if (backendProblem()) { updateSyncIdle(); return; }
+      const now = Date.now();
+      if (syncInFlight || (!force && now - lastSyncAt < SYNC_MIN_GAP_MS)) return;
+      syncInFlight = true;
+      lastSyncAt = now;
+      try {
+        const pending = readPending();
+        if (pending) {
+          await pushLastWatered(pending);
+          if (!readPending()) return;
+        }
+        const r = await backendCall('GET', { action: 'getRiego' }, 15000);
+        if (readPending()) return; // el usuario marcó algo mientras consultaba
+        if (r.lastWateredISO) {
+          applyRemoteWatering(r.lastWateredISO);
+          setSyncText(describeSync(r.by, r.updatedAt), 'ok');
+        } else if (state.lastWateredISO) {
+          // Backend vacío y dato local previo: lo subo una vez
+          await pushLastWatered(state.lastWateredISO);
+        } else {
+          setSyncText('Riego compartido · todavía sin fecha marcada', 'ok');
+        }
+      } catch (err) {
+        setSyncText(err.userMessage || 'Sin conexión con el riego compartido; uso el dato de este dispositivo.', 'warn');
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    async function runExpertBotanistAnalysis() {
+      const errorBox = document.getElementById('botanist-error-box');
+      errorBox.classList.add('hidden');
+
+      if (!state.photoBase64) {
+        showToast('Primero sacá o subí una foto clara de las raíces');
+        return;
+      }
+      if (!state.lastWateredISO) {
+        showToast('Marcá en el calendario el último día de riego exacto');
+        openCalendar();
+        return;
+      }
+
+      const configProblem = backendProblem();
+      if (configProblem) {
+        errorBox.textContent = configProblem + ' El clima y el calendario siguen funcionando.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      state.isAnalyzing = true;
+      renderCalculator();
+
+      try {
+        const climate = getClimateSummary();
+        const daysElapsed = getDaysSinceLastWatering();
+        const bcnNow = getBarcelonaNowParts();
+
+        const weatherBrief = state.daysData
+          .map(
+            (d) =>
+              `- ${d.roleLabel} (${d.shortDate}): ` +
+              `Día máx ${d.day.temp}°C, hum ${d.day.humidity}%, cielo ${d.day.condition.label} (nubes ${d.day.cloudCover}%), viento ${d.day.windDir} ${d.day.windSpeed} km/h, lluvia ${d.day.rainProb}%, sol ${d.day.sunrise}–${d.day.sunset} | ` +
+              `Noche mín ${d.night.temp}°C, hum ${d.night.humidity}%, cielo ${d.night.condition.label}, viento ${d.night.windDir} ${d.night.windSpeed} km/h.`
+          )
+          .join('\n');
+
+        const userPrompt = `Analizá la foto adjunta de las raíces de esta orquídea Vanda (cultivada a raíz desnuda en cesta colgante en interior luminoso de Sant Andreu, Barcelona) y emití tu veredicto exacto de inmersión en fuentón para hoy.
+
+DATOS EXACTOS DEL CULTIVO:
+- Fecha de hoy: ${bcnNow.iso} | Hora actual en Barcelona: ${bcnNow.timeHHMM}
+- Último día de riego exacto marcado en calendario: ${state.lastWateredISO}
+- Días exactos transcurridos desde el último riego: ${daysElapsed} ${daysElapsed === 1 ? 'día' : 'días'}
+- Puesta del sol hoy en Sant Andreu: ${climate.hoy.day.sunset} (hora límite orientativa para secar antes del anochecer: ${climate.cutoff.cutoffStr})
+
+CLIMA EXTERIOR DE 4 DÍAS EN SANT ANDREU (${state.isLive ? 'Open-Meteo en vivo' : state.dataSource === 'cache' ? 'Open-Meteo guardado hoy' : 'Respaldo calibrado'}):
+${weatherBrief}
+
+Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescripción exacta de minutos en fuentón.`;
+
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: BOTANIST_SYSTEM_PROMPT }],
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { text: userPrompt },
+                {
+                  inlineData: {
+                    mimeType: state.photoMimeType || 'image/jpeg',
+                    data: state.photoBase64,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                isRootPhotoValid: { type: 'BOOLEAN' },
+                minutesRecommended: { type: 'INTEGER' },
+                minutesDisplay: { type: 'STRING' },
+                wateringTypeBadge: { type: 'STRING' },
+                urgencyTone: { type: 'STRING', enum: ['stop', 'express', 'medium', 'full', 'recovery'] },
+                velamenState: { type: 'STRING' },
+                rootDiagnosis: { type: 'STRING' },
+                botanicalAnalysis: { type: 'STRING' },
+                waterTempAdvice: { type: 'STRING' },
+                actionSteps: { type: 'ARRAY', items: { type: 'STRING' } },
+                nextCheckDays: { type: 'STRING' },
+              },
+              required: [
+                'isRootPhotoValid',
+                'minutesRecommended',
+                'minutesDisplay',
+                'wateringTypeBadge',
+                'urgencyTone',
+                'velamenState',
+                'rootDiagnosis',
+                'botanicalAnalysis',
+                'waterTempAdvice',
+                'actionSteps',
+                'nextCheckDays',
+              ],
+            },
+          },
+        };
+
+        const result = await fetchGeminiWithBackoff(payload);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('El botánico no devolvió un diagnóstico válido.');
+        }
+
+        const verdict = JSON.parse(rawText);
+        state.botanistVerdict = verdict;
+        showToast(
+          verdict.isRootPhotoValid
+            ? 'Veredicto botánico listo'
+            : 'Revisá la foto de las raíces para un diagnóstico preciso'
+        );
+      } catch (err) {
+        errorBox.textContent =
+          (err && err.userMessage) ||
+          'No se pudo completar la consulta al botánico experto en este momento. Verificá la conexión e intentá nuevamente.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        state.isAnalyzing = false;
+        renderCalculator();
+      }
+    }
+
+    // =========================================================================
+    // CALENDARIO INTERACTIVO DESPLEGABLE (ÚLTIMO DÍA DE RIEGO EXACTO)
+    // =========================================================================
+
+    function openCalendar() {
+      state.calendarOpen = true;
+      renderCalendar();
+    }
+
+    function closeCalendar() {
+      state.calendarOpen = false;
+      renderCalendar();
+    }
+
+    function selectLastWateredDate(isoStr) {
+      const parsed = parseLocalISO(isoStr);
+      if (!parsed) return;
+      const today = getTodayBarcelonaDate();
+      if (parsed > today) {
+        showToast('No podés marcar una fecha futura');
+        return;
+      }
+      state.lastWateredISO = isoStr;
+      state.calendarViewYear = parsed.getFullYear();
+      state.calendarViewMonth = parsed.getMonth();
+      state.botanistVerdict = null;
+      saveLastWateredDate();
+      closeCalendar();
+      renderCalculator();
+      pushLastWatered(isoStr);
+    }
+
+    function renderCalendar() {
+      const popover = document.getElementById('calendar-popover');
+      const trigger = document.getElementById('date-cell-trigger');
+      const chevron = document.getElementById('calendar-chevron');
+      const displayEl = document.getElementById('selected-date-display');
+      const elapsedBadge = document.getElementById('days-elapsed-badge');
+
+      if (state.lastWateredISO) {
+        const { fullDate } = formatSpanishDate(state.lastWateredISO);
+        const year = state.lastWateredISO.split('-')[0];
+        displayEl.textContent = `${fullDate} ${year}`;
+
+        const days = getDaysSinceLastWatering();
+        if (days === 0) {
+          elapsedBadge.textContent = 'Regada hoy';
+          elapsedBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        } else if (days === 1) {
+          elapsedBadge.textContent = 'Hace 1 día';
+          elapsedBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800';
+        } else if (days >= 5) {
+          elapsedBadge.textContent = `Hace ${days} días`;
+          elapsedBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        } else {
+          elapsedBadge.textContent = `Hace ${days} días`;
+          elapsedBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200/80 text-slate-700';
+        }
+      } else {
+        displayEl.textContent = 'Tocá para abrir el calendario';
+        elapsedBadge.textContent = 'Sin fecha marcada';
+        elapsedBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500';
+      }
+
+      trigger.setAttribute('aria-expanded', String(state.calendarOpen));
+      if (!state.calendarOpen) {
+        popover.classList.add('hidden');
+        chevron.classList.remove('rotate-180');
+        return;
+      }
+
+      popover.classList.remove('hidden');
+      chevron.classList.add('rotate-180');
+
+      const year = state.calendarViewYear;
+      const month = state.calendarViewMonth;
+      const today = getTodayBarcelonaDate();
+      const todayISO = toLocalISO(today);
+
+      document.getElementById('cal-month-title').textContent = `${MONTHS_ES[month]} ${year}`;
+
+      const nextBtn = document.getElementById('cal-next-month');
+      const isCurrentMonth = year === today.getFullYear() && month === today.getMonth();
+      nextBtn.disabled = isCurrentMonth;
+
+      const firstDayJS = new Date(year, month, 1).getDay();
+      const startOffset = (firstDayJS + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const grid = document.getElementById('cal-days-grid');
+      const cells = [];
+
+      for (let i = 0; i < startOffset; i++) {
+        cells.push('<span class="h-9"></span>');
+      }
+
+      for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        const cellDate = new Date(year, month, dayNum);
+        const cellISO = toLocalISO(cellDate);
+        const isFuture = cellDate > today;
+        const isSelected = cellISO === state.lastWateredISO;
+        const isToday = cellISO === todayISO;
+
+        let btnClasses =
+          'cal-day-btn h-9 w-full rounded-xl text-xs font-bold flex items-center justify-center transition ';
+        if (isSelected) {
+          btnClasses += 'bg-emerald-600 text-white shadow-sm';
+        } else if (isFuture) {
+          btnClasses += 'text-slate-300 cursor-not-allowed';
+        } else if (isToday) {
+          btnClasses += 'bg-sky-50 text-sky-700 border border-sky-300 hover:bg-sky-100 active:scale-95';
+        } else {
+          btnClasses += 'text-slate-700 hover:bg-slate-100 active:scale-95';
+        }
+
+        cells.push(`
+          <button
+            type="button"
+            data-iso="${cellISO}"
+            ${isFuture ? 'disabled' : ''}
+            class="${btnClasses}"
+          >
+            ${dayNum}
+          </button>
+        `);
+      }
+
+      grid.innerHTML = cells.join('');
+
+      grid.querySelectorAll('.cal-day-btn:not([disabled])').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectLastWateredDate(btn.dataset.iso);
+        });
+      });
+    }
+
+    // =========================================================================
+    // ÍCONOS SVG LIMPIOS (INSPIRADOS EN WEATHER.COM SIN RUIDO)
+    // =========================================================================
+
+    function getSkySvg(type, isNight) {
+      if (type === 'rain') {
+        return `
+          <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M18 39h29a10 10 0 0 0 1.5-19.88A14 14 0 0 0 21.4 17.5 11 11 0 0 0 18 39Z" fill="#CBD5E1"/>
+            <path d="M23 45l-2 7M33 45l-2 7M43 45l-2 7" stroke="#3B82F6" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      if (type === 'cloudy') {
+        return `
+          <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M22 36h25a9 9 0 0 0 1-17.95A12 12 0 0 0 25.2 16 9.5 9.5 0 0 0 22 36Z" fill="#94A3B8" opacity="0.55"/>
+            <path d="M14 44h30a10 10 0 0 0 1.4-19.9A13.5 13.5 0 0 0 19.3 22.8 10.8 10.8 0 0 0 14 44Z" fill="#CBD5E1"/>
+          </svg>
+        `;
+      }
+      if (type === 'clear') {
+        if (isNight) {
+          return `
+            <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M44.5 39.2A16.5 16.5 0 0 1 24.8 19.5a16.5 16.5 0 1 0 19.7 19.7Z" fill="#A855F7"/>
+            </svg>
+          `;
+        }
+        return `
+          <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="32" r="14" fill="#FBBF24"/>
+            <g stroke="#F59E0B" stroke-width="3" stroke-linecap="round">
+              <line x1="32" y1="9" x2="32" y2="13"/>
+              <line x1="32" y1="51" x2="32" y2="55"/>
+              <line x1="9" y1="32" x2="13" y2="32"/>
+              <line x1="51" y1="32" x2="55" y2="32"/>
+              <line x1="15.7" y1="15.7" x2="18.6" y2="18.6"/>
+              <line x1="45.4" y1="45.4" x2="48.3" y2="48.3"/>
+              <line x1="48.3" y1="15.7" x2="45.4" y2="18.6"/>
+              <line x1="18.6" y1="45.4" x2="15.7" y2="48.3"/>
+            </g>
+          </svg>
+        `;
+      }
+
+      if (isNight) {
+        return `
+          <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M48 25.5A11 11 0 0 1 35 12.5a11 11 0 1 0 13 13Z" fill="#A855F7"/>
+            <path d="M16 45h29a9.5 9.5 0 0 0 1.4-18.9A13 13 0 0 0 21 25a10.5 10.5 0 0 0-5 20Z" fill="#D1D5DB"/>
+            <path d="M29 45h16a8 8 0 0 0 .5-15.98 10 10 0 0 0-16.5 15.98Z" fill="#E2E8F0" opacity="0.65"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="40" cy="22" r="9.5" fill="#FBBF24"/>
+          <path d="M15 45h30a9.5 9.5 0 0 0 1.3-18.9A13 13 0 0 0 21 24.8 10.5 10.5 0 0 0 15 45Z" fill="#BFDBFE"/>
+          <path d="M27 45h18a8 8 0 0 0 .4-15.98 10.2 10.2 0 0 0-18.4 15.98Z" fill="#DBEAFE" opacity="0.7"/>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE LA INTERFAZ
+    // =========================================================================
+
+    function renderCalculator() {
+      const climate = getClimateSummary();
+
+      const banner = document.getElementById('decision-banner');
+      const minutesEl = document.getElementById('rec-minutes');
+      const badgeEl = document.getElementById('rec-badge');
+      const summaryEl = document.getElementById('rec-summary');
+      const factorsEl = document.getElementById('factors-list');
+      const timerWrap = document.getElementById('timer-trigger-wrap');
+      const timerBtnLabel = document.getElementById('timer-btn-label');
+      const loadingEl = document.getElementById('botanist-loading');
+      const reportEl = document.getElementById('botanist-report');
+      const analyzeBtn = document.getElementById('analyze-botanist-btn');
+      const analyzeBtnText = document.getElementById('analyze-btn-text');
+
+      renderCalendar();
+
+      const readyToAnalyze = Boolean(state.photoBase64 && state.lastWateredISO);
+      analyzeBtn.disabled = state.isAnalyzing;
+
+      if (state.isAnalyzing) {
+        analyzeBtnText.textContent = 'Consultando al Botánico Experto…';
+        loadingEl.classList.remove('hidden');
+      } else {
+        loadingEl.classList.add('hidden');
+        if (!state.photoBase64) {
+          analyzeBtnText.textContent = 'Subí foto de raíces para verificar';
+        } else if (!state.lastWateredISO) {
+          analyzeBtnText.textContent = 'Elegí la fecha de último riego para verificar';
+        } else if (state.botanistVerdict) {
+          analyzeBtnText.textContent = 'Volver a consultar al Botánico Experto';
+        } else {
+          analyzeBtnText.textContent = 'Verificar con Botánico Experto';
+        }
+      }
+
+      if (!readyToAnalyze && !state.isAnalyzing) {
+        analyzeBtn.className =
+          'w-full py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-extrabold shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2';
+      } else {
+        analyzeBtn.className =
+          'w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white text-sm font-extrabold shadow-sm active:scale-[0.99] transition flex items-center justify-center gap-2';
+      }
+
+      const themeMap = {
+        pending: {
+          banner: 'from-slate-50 to-white',
+          minutes: 'text-slate-900',
+          badge: 'bg-slate-100 text-slate-700',
+        },
+        stop: {
+          banner: 'from-rose-50/90 to-white',
+          minutes: 'text-rose-700',
+          badge: 'bg-rose-100 text-rose-800',
+        },
+        express: {
+          banner: 'from-sky-50/90 to-white',
+          minutes: 'text-sky-700',
+          badge: 'bg-sky-100 text-sky-800',
+        },
+        medium: {
+          banner: 'from-teal-50/90 to-white',
+          minutes: 'text-teal-700',
+          badge: 'bg-teal-100 text-teal-800',
+        },
+        full: {
+          banner: 'from-emerald-50/90 to-white',
+          minutes: 'text-emerald-700',
+          badge: 'bg-emerald-100 text-emerald-800',
+        },
+        recovery: {
+          banner: 'from-amber-50/90 to-white',
+          minutes: 'text-amber-700',
+          badge: 'bg-amber-100 text-amber-900',
+        },
+      };
+
+      const v = state.botanistVerdict;
+      if (!v) {
+        const t = themeMap.pending;
+        banner.className = `p-4 sm:p-5 bg-gradient-to-br ${t.banner} border-b border-slate-100 transition-colors`;
+        minutesEl.className = `text-2xl sm:text-3xl font-extrabold tracking-tight ${t.minutes}`;
+        badgeEl.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${t.badge}`;
+
+        if (state.photoBase64 && state.lastWateredISO) {
+          const days = getDaysSinceLastWatering();
+          minutesEl.textContent = 'Listo para evaluar';
+          badgeEl.textContent = `Último riego: hace ${days} ${days === 1 ? 'día' : 'días'}`;
+          summaryEl.textContent =
+            'Tocá "Verificar con Botánico Experto" para inspeccionar el velamen de tus raíces y calcular los minutos exactos en fuentón.';
+        } else {
+          minutesEl.textContent = 'Diagnóstico requerido';
+          badgeEl.textContent = 'Foto + Fecha';
+          summaryEl.textContent =
+            'Subí una foto actual de las raíces y marcá en el calendario el último día exacto de riego para que el botánico experto emita el veredicto preciso.';
+        }
+
+        state.recommendedTimerMinutes = 0;
+        timerWrap.classList.add('hidden');
+        reportEl.classList.add('hidden');
+        stopAndHideTimer();
+      } else {
+        const tone = v.isRootPhotoValid ? (themeMap[v.urgencyTone] ? v.urgencyTone : 'full') : 'stop';
+        const t = themeMap[tone];
+
+        banner.className = `p-4 sm:p-5 bg-gradient-to-br ${t.banner} border-b border-slate-100 transition-colors`;
+        minutesEl.className = `text-3xl sm:text-4xl font-extrabold tracking-tight ${t.minutes}`;
+        minutesEl.textContent = v.isRootPhotoValid ? v.minutesDisplay : 'Foto poco clara';
+        badgeEl.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${t.badge}`;
+        badgeEl.textContent = v.isRootPhotoValid ? v.wateringTypeBadge : 'Repetir foto';
+        summaryEl.textContent = v.botanicalAnalysis;
+
+        const mins = v.isRootPhotoValid ? Math.max(0, Number(v.minutesRecommended) || 0) : 0;
+        state.recommendedTimerMinutes = mins;
+
+        if (mins > 0) {
+          timerWrap.classList.remove('hidden');
+          timerBtnLabel.textContent = `Timer ${mins}m`;
+        } else {
+          timerWrap.classList.add('hidden');
+          stopAndHideTimer();
+        }
+
+        reportEl.classList.remove('hidden');
+        document.getElementById('report-velamen-pill').textContent = v.velamenState || 'Velamen evaluado';
+        document.getElementById('report-root-diagnosis').textContent = v.rootDiagnosis || '';
+        document.getElementById('report-botanical-analysis').textContent = v.botanicalAnalysis || '';
+        document.getElementById('report-water-temp').textContent = v.waterTempAdvice || 'Agua templada 22–25 °C';
+        document.getElementById('report-next-check').textContent = v.nextCheckDays || '';
+
+        const stepsList = document.getElementById('report-steps-list');
+        const steps = Array.isArray(v.actionSteps) ? v.actionSteps : [];
+        stepsList.innerHTML = steps
+          .map(
+            (step, i) => `
+            <li class="flex items-start gap-2">
+              <span class="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+              <span class="leading-snug">${escapeHtml(step)}</span>
+            </li>
+          `
+          )
+          .join('');
+      }
+
+      const toneStyles = {
+        danger: 'bg-rose-50 text-rose-700 border-rose-200/80',
+        warn: 'bg-amber-50 text-amber-800 border-amber-200/80',
+        good: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+        neutral: 'bg-slate-100 text-slate-600 border-slate-200/80',
+      };
+      factorsEl.innerHTML = climate.factors
+        .map(
+          (f) => `
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${toneStyles[f.tone]}">
+            ${escapeHtml(f.text)}
+          </span>
+        `
+        )
+        .join('');
+
+      const cutoffBox = document.getElementById('cutoff-box');
+      const cutoffTimeText = document.getElementById('cutoff-time-text');
+      const cutoffNoteText = document.getElementById('cutoff-note-text');
+
+      if (climate.cutoff.isPastCutoff) {
+        cutoffBox.className = 'flex items-start gap-2.5 p-3 rounded-2xl bg-rose-50/90 border border-rose-200';
+        cutoffTimeText.className = 'text-sm font-extrabold text-rose-900 leading-tight mt-0.5';
+        cutoffTimeText.textContent = `Límite superado (${climate.cutoff.cutoffStr})`;
+        cutoffNoteText.className = 'text-[11px] text-rose-800/90 mt-0.5 leading-snug';
+        cutoffNoteText.textContent = `El sol se pone a las ${climate.cutoff.sunsetHHMM}. Mejor regar mañana a primera hora para que sequen bien.`;
+      } else {
+        cutoffBox.className = 'flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50/90 border border-amber-200/80';
+        cutoffTimeText.className = 'text-sm font-extrabold text-amber-950 leading-tight mt-0.5';
+        cutoffTimeText.textContent = `Sacar antes de las ${climate.cutoff.cutoffStr}`;
+        cutoffNoteText.className = 'text-[11px] text-amber-900/80 mt-0.5 leading-snug';
+        cutoffNoteText.textContent = `Deja ${climate.cutoff.marginHours} h de luz para secar antes del ocaso (${climate.cutoff.sunsetHHMM}).`;
+      }
+    }
+
+    function getHumidityTag(hum) {
+      if (hum >= 80) return { label: 'Muy alta', cls: 'text-sky-700 bg-sky-100/80' };
+      if (hum >= 70) return { label: 'Alta', cls: 'text-sky-700 bg-sky-50' };
+      if (hum < 60) return { label: 'Seca', cls: 'text-amber-700 bg-amber-100/80' };
+      return { label: 'Media', cls: 'text-emerald-700 bg-emerald-50' };
+    }
+
+    function buildWeatherCardHTML(dayObj, isNight) {
+      const block = isNight ? dayObj.night : dayObj.day;
+      const franja = isNight ? 'Noche' : 'Día';
+      const tempColor = isNight ? 'text-[#6D4C9A]' : 'text-[#3B82F6]';
+      const tempLabel = isNight ? `Mínima de ${block.temp} °C` : `Máxima de ${block.temp} °C`;
+      const humInfo = getHumidityTag(block.humidity);
+      const cardHighlight = dayObj.isToday
+        ? 'border-sky-200/90 ring-1 ring-sky-100'
+        : 'border-slate-200/80';
+
+      const bottomTilesHTML = isNight
+        ? `
+          <div class="mt-3.5 bg-slate-50/90 rounded-2xl px-3.5 py-2.5 border border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.5C12 2.5 6 9.2 6 14a6 6 0 0 0 12 0c0-4.8-6-11.5-6-11.5Z"/>
+              </svg>
+              <div>
+                <p class="text-[11px] font-medium text-slate-500 leading-none">Humedad nocturna</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-lg font-extrabold text-slate-900 leading-none">${block.humidity}%</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${humInfo.cls}">${humInfo.label}</span>
+                </div>
+              </div>
+            </div>
+            <div class="w-20 sm:w-24 h-2 bg-slate-200/80 rounded-full overflow-hidden shrink-0">
+              <div class="h-full rounded-full ${block.humidity >= 80 ? 'bg-indigo-500' : 'bg-sky-500'}" style="width: ${Math.min(100, block.humidity)}%"></div>
+            </div>
+          </div>
+        `
+        : `
+          <div class="mt-3.5 grid grid-cols-3 gap-2">
+            <div class="bg-slate-50/90 rounded-2xl p-2.5 border border-slate-100">
+              <div class="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2.5C12 2.5 6 9.2 6 14a6 6 0 0 0 12 0c0-4.8-6-11.5-6-11.5Z"/>
+                </svg>
+                <span class="truncate">Humedad</span>
+              </div>
+              <div class="flex items-baseline gap-1.5 mt-1.5 flex-wrap">
+                <span class="text-lg font-extrabold text-slate-900 leading-none">${block.humidity}%</span>
+              </div>
+              <span class="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${humInfo.cls}">${humInfo.label}</span>
+            </div>
+
+            <div class="bg-slate-50/90 rounded-2xl p-2.5 border border-slate-100">
+              <div class="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2v4M4.93 10.93l1.41 1.41M2 18h20M19.07 10.93l-1.41 1.41"/>
+                  <path d="M8 18a4 4 0 0 1 8 0"/>
+                </svg>
+                <span class="truncate">Amanecer</span>
+              </div>
+              <p class="text-base sm:text-lg font-extrabold text-slate-900 leading-none mt-2 tabular-nums">
+                ${block.sunrise}
+              </p>
+              <p class="text-[10px] text-slate-400 mt-1">Inicio luz</p>
+            </div>
+
+            <div class="bg-slate-50/90 rounded-2xl p-2.5 border border-slate-100">
+              <div class="flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                <svg class="w-3.5 h-3.5 text-orange-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 10V6M4.93 10.93l1.41 1.41M2 18h20M19.07 10.93l-1.41 1.41"/>
+                  <path d="M8 18a4 4 0 0 1 8 0"/>
+                </svg>
+                <span class="truncate">Puesta</span>
+              </div>
+              <p class="text-base sm:text-lg font-extrabold text-slate-900 leading-none mt-2 tabular-nums">
+                ${block.sunset}
+              </p>
+              <p class="text-[10px] text-slate-400 mt-1">Fin luz</p>
+            </div>
+          </div>
+        `;
+
+      return `
+        <article class="bg-white rounded-3xl p-4 shadow-sm border ${cardHighlight}">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <p class="text-xs font-semibold text-slate-500">
+              <span class="text-slate-800 font-bold">${dayObj.shortDate}</span>
+              <span class="mx-1 text-slate-300">|</span>
+              <span>${franja}</span>
+            </p>
+            <span class="text-[11px] font-medium text-slate-400">
+              ${block.condition.label}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="text-5xl font-extrabold tracking-tight leading-none ${tempColor} tabular-nums">
+                ${block.temp}°
+              </span>
+              ${getSkySvg(block.condition.type, isNight)}
+            </div>
+
+            <div class="space-y-1.5 text-right shrink-0">
+              <div class="flex items-center justify-end gap-1.5 text-xs sm:text-sm font-semibold text-slate-700">
+                <svg class="w-3.5 h-3.5 text-sky-500 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2.5C12 2.5 6 9.2 6 14a6 6 0 0 0 12 0c0-4.8-6-11.5-6-11.5Z"/>
+                </svg>
+                <span class="tabular-nums">${block.rainProb}%</span>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 text-xs sm:text-sm font-semibold text-slate-700">
+                <svg class="w-3.5 h-3.5 text-cyan-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
+                  <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
+                  <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+                </svg>
+                <span class="tabular-nums">${block.windDir} ${block.windSpeed} km/h</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-600 mt-2.5">
+            ${block.condition.label}. ${tempLabel}.
+          </p>
+
+          ${bottomTilesHTML}
+        </article>
+      `;
+    }
+
+    function renderWeatherBlocks() {
+      const container = document.getElementById('weather-blocks-container');
+      const subtitle = document.getElementById('weather-range-subtitle');
+      if (!container) return;
+
+      if (subtitle && state.daysData.length === 4) {
+        const first = state.daysData[0];
+        const today = state.daysData[1];
+        const last = state.daysData[3];
+        subtitle.textContent = `Hoy: ${today.fullDate} · Rango automático ${first.shortDate} – ${last.shortDate}`;
+      }
+
+      document.querySelectorAll('.filter-pill').forEach((pill) => {
+        const active = pill.dataset.filter === state.activeFilter;
+        pill.className = active
+          ? 'filter-pill px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 bg-slate-900 text-white shadow-sm'
+          : 'filter-pill px-3 py-1.5 rounded-full text-xs font-semibold transition shrink-0 bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+      });
+
+      const filteredDays =
+        state.activeFilter === 'all'
+          ? state.daysData
+          : state.daysData.filter((d) => String(d.dayIndex) === state.activeFilter);
+
+      container.innerHTML = filteredDays
+        .map((dayObj) => {
+          const roleBadge = dayObj.isToday
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-100 text-sky-800">Hoy</span>'
+            : dayObj.isPast
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-200/80 text-slate-600">Ayer · Real</span>'
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white border border-slate-200 text-slate-600">${dayObj.roleLabel}</span>`;
+
+          return `
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-2 px-1">
+                ${roleBadge}
+                <h3 class="text-xs font-bold text-slate-700">${dayObj.fullDate}</h3>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${buildWeatherCardHTML(dayObj, false)}
+                ${buildWeatherCardHTML(dayObj, true)}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderAll() {
+      renderCalculator();
+      renderWeatherBlocks();
+    }
+
+    // =========================================================================
+    // TEMPORIZADOR INTEGRADO PARA EL FUENTÓN (CON AVISO SONORO SUAVE WEB AUDIO)
+    // =========================================================================
+
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.18 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.18 + 0.65);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.18);
+          osc.stop(ctx.currentTime + idx * 0.18 + 0.7);
+        });
+      } catch (e) {
+        // Sin sonido si el navegador bloquea Web Audio
+      }
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timer-display');
+      const progress = document.getElementById('timer-progress');
+      const pauseBtn = document.getElementById('timer-pause-btn');
+      const statusText = document.getElementById('timer-status-text');
+      const dot = document.getElementById('timer-dot');
+
+      const mins = Math.floor(state.timer.remainingSeconds / 60);
+      const secs = state.timer.remainingSeconds % 60;
+      display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const pct =
+        state.timer.totalSeconds > 0
+          ? Math.max(0, (state.timer.remainingSeconds / state.timer.totalSeconds) * 100)
+          : 0;
+      progress.style.width = `${pct}%`;
+
+      if (state.timer.remainingSeconds === 0 && state.timer.totalSeconds > 0) {
+        statusText.textContent = '¡Listo! Sacar la Vanda del fuentón';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
+        pauseBtn.textContent = 'Reiniciar';
+      } else if (state.timer.running) {
+        statusText.textContent = 'Raíces en el fuentón';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+        pauseBtn.textContent = 'Pausar';
+      } else {
+        statusText.textContent = 'Temporizador en pausa';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        pauseBtn.textContent = 'Seguir';
+      }
+    }
+
+    function startTimer(minutes) {
+      clearInterval(state.timer.intervalId);
+      state.timer.totalSeconds = minutes * 60;
+      state.timer.remainingSeconds = minutes * 60;
+      state.timer.running = true;
+      state.timer.visible = true;
+
+      document.getElementById('timer-panel').classList.remove('hidden');
+      updateTimerUI();
+
+      state.timer.intervalId = setInterval(() => {
+        if (!state.timer.running) return;
+        if (state.timer.remainingSeconds > 0) {
+          state.timer.remainingSeconds -= 1;
+          updateTimerUI();
+          if (state.timer.remainingSeconds === 0) {
+            state.timer.running = false;
+            clearInterval(state.timer.intervalId);
+            playGentleChime();
+            showToast('¡Tiempo cumplido! Ya podés colgar la Vanda para que escurra.');
+          }
+        }
+      }, 1000);
+    }
+
+    function togglePauseTimer() {
+      if (state.timer.remainingSeconds === 0) {
+        startTimer(state.recommendedTimerMinutes || 20);
+        return;
+      }
+      state.timer.running = !state.timer.running;
+      updateTimerUI();
+    }
+
+    function stopAndHideTimer() {
+      clearInterval(state.timer.intervalId);
+      state.timer.running = false;
+      state.timer.visible = false;
+      const panel = document.getElementById('timer-panel');
+      if (panel) panel.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // CÁMARA TRASERA EN VIVO, GESTIÓN DE FOTO Y EVENTOS
+    // =========================================================================
+
+    function applyProcessedPhoto(dataUrl, base64, mimeType, fileName) {
+      state.photoBase64 = base64;
+      state.photoMimeType = mimeType || 'image/jpeg';
+      state.photoFileName = fileName || 'Foto de raíces';
+      state.botanistVerdict = null;
+
+      document.getElementById('root-photo-preview').src = dataUrl;
+      document.getElementById('photo-file-name').textContent = state.photoFileName;
+      document.getElementById('photo-empty-box').classList.add('hidden');
+      document.getElementById('photo-preview-box').classList.remove('hidden');
+      document.getElementById('camera-fallback-notice').classList.add('hidden');
+
+      const badge = document.getElementById('photo-status-badge');
+      badge.textContent = 'Foto cargada';
+      badge.className = 'text-[11px] font-bold text-emerald-700';
+
+      renderCalculator();
+      showToast('Foto de raíces cargada. Tocá "Verificar con Botánico Experto"');
+    }
+
+    function stopCameraStream() {
+      if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach((track) => track.stop());
+        state.cameraStream = null;
+      }
+      const video = document.getElementById('camera-video');
+      if (video) {
+        video.srcObject = null;
+      }
+    }
+
+    function closeCameraModal() {
+      stopCameraStream();
+      const modal = document.getElementById('camera-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    async function startCameraStream(facingMode) {
+      stopCameraStream();
+
+      const constraintsList =
+        facingMode === 'environment'
+          ? [
+              { video: { facingMode: { exact: 'environment' }, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false },
+              { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false },
+              { video: true, audio: false },
+            ]
+          : [
+              { video: { facingMode: { exact: 'user' }, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false },
+              { video: { facingMode: { ideal: 'user' } }, audio: false },
+              { video: true, audio: false },
+            ];
+
+      let lastErr = null;
+      for (const constraints of constraintsList) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          state.cameraStream = stream;
+          state.cameraFacingMode = facingMode;
+          const video = document.getElementById('camera-video');
+          video.srcObject = stream;
+          await video.play();
+          return true;
+        } catch (err) {
+          lastErr = err;
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+            throw err;
+          }
+        }
+      }
+      throw lastErr || new Error('No se pudo inicializar la cámara.');
+    }
+
+    async function openRearCamera() {
+      const fallbackBox = document.getElementById('camera-fallback-notice');
+      const fallbackText = document.getElementById('camera-fallback-text');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        fallbackText.textContent =
+          'Tu navegador no soporta cámara integrada. Tocá abajo para abrir la cámara del sistema.';
+        fallbackBox.classList.remove('hidden');
+        document.getElementById('photo-camera-input').click();
+        return;
+      }
+
+      const modal = document.getElementById('camera-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+
+      try {
+        await startCameraStream('environment');
+      } catch (err) {
+        closeCameraModal();
+        const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+        fallbackText.textContent = isDenied
+          ? 'Esta vista previa tiene bloqueada la cámara en vivo. Tocá "Abrir cámara del sistema" o elegí una foto desde Galería.'
+          : 'No se pudo iniciar la cámara trasera en vivo en esta vista. Probá con "Abrir cámara del sistema" o Galería.';
+        fallbackBox.classList.remove('hidden');
+        showToast(isDenied ? 'Cámara en vivo bloqueada en esta vista previa' : 'Usá el botón de cámara del sistema abajo');
+      }
+    }
+
+    async function switchCameraFacing() {
+      const nextFacing = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
+      try {
+        await startCameraStream(nextFacing);
+      } catch (err) {
+        showToast('No se pudo cambiar de cámara en este dispositivo');
+      }
+    }
+
+    function captureCameraFrame() {
+      const video = document.getElementById('camera-video');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        showToast('Esperá un segundo a que cargue la imagen de la cámara');
+        return;
+      }
+
+      const maxDim = 1024;
+      let width = video.videoWidth;
+      let height = video.videoHeight;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, width, height);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const base64 = dataUrl.split(',')[1];
+      const stamp = getBarcelonaNowParts().timeHHMM;
+
+      closeCameraModal();
+      applyProcessedPhoto(dataUrl, base64, 'image/jpeg', `Foto cámara trasera (${stamp})`);
+    }
+
+    async function handlePhotoSelected(file) {
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        applyProcessedPhoto(compressed.dataUrl, compressed.base64, compressed.mimeType, file.name || 'Foto de raíces');
+      } catch (err) {
+        showToast('No se pudo procesar la foto. Probá con otra imagen.');
+      }
+    }
+
+    function clearPhoto() {
+      state.photoBase64 = null;
+      state.photoFileName = '';
+      state.botanistVerdict = null;
+      document.getElementById('photo-camera-input').value = '';
+      document.getElementById('photo-gallery-input').value = '';
+      document.getElementById('photo-preview-box').classList.add('hidden');
+      document.getElementById('photo-empty-box').classList.remove('hidden');
+      const badge = document.getElementById('photo-status-badge');
+      badge.textContent = 'Requerida para veredicto';
+      badge.className = 'text-[11px] font-medium text-slate-400';
+      renderCalculator();
+    }
+
+    function bindEvents() {
+      const cameraInput = document.getElementById('photo-camera-input');
+      const galleryInput = document.getElementById('photo-gallery-input');
+
+      document.getElementById('btn-open-camera').addEventListener('click', openRearCamera);
+      document.getElementById('btn-retake-camera').addEventListener('click', openRearCamera);
+      document.getElementById('btn-open-gallery').addEventListener('click', () => galleryInput.click());
+      document.getElementById('btn-change-photo').addEventListener('click', () => galleryInput.click());
+      document.getElementById('btn-remove-photo').addEventListener('click', clearPhoto);
+      document.getElementById('camera-fallback-dismiss').addEventListener('click', () => {
+        document.getElementById('camera-fallback-notice').classList.add('hidden');
+      });
+
+      document.getElementById('camera-close-btn').addEventListener('click', closeCameraModal);
+      document.getElementById('camera-switch-btn').addEventListener('click', switchCameraFacing);
+      document.getElementById('camera-shutter-btn').addEventListener('click', captureCameraFrame);
+
+      cameraInput.addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
+      galleryInput.addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
+      window.addEventListener('pagehide', stopCameraStream);
+
+      document.getElementById('date-cell-trigger').addEventListener('click', () => {
+        state.calendarOpen = !state.calendarOpen;
+        renderCalendar();
+      });
+
+      document.getElementById('cal-prev-month').addEventListener('click', () => {
+        if (state.calendarViewMonth === 0) {
+          state.calendarViewMonth = 11;
+          state.calendarViewYear -= 1;
+        } else {
+          state.calendarViewMonth -= 1;
+        }
+        renderCalendar();
+      });
+
+      document.getElementById('cal-next-month').addEventListener('click', () => {
+        const today = getTodayBarcelonaDate();
+        if (
+          state.calendarViewYear < today.getFullYear() ||
+          (state.calendarViewYear === today.getFullYear() && state.calendarViewMonth < today.getMonth())
+        ) {
+          if (state.calendarViewMonth === 11) {
+            state.calendarViewMonth = 0;
+            state.calendarViewYear += 1;
+          } else {
+            state.calendarViewMonth += 1;
+          }
+          renderCalendar();
+        }
+      });
+
+      document.getElementById('cal-close-btn').addEventListener('click', closeCalendar);
+
+      document.querySelectorAll('.cal-quick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const offset = parseInt(btn.dataset.quickDays, 10) || 1;
+          const d = getTodayBarcelonaDate();
+          d.setDate(d.getDate() - offset);
+          selectLastWateredDate(toLocalISO(d));
+        });
+      });
+
+      document.getElementById('analyze-botanist-btn').addEventListener('click', runExpertBotanistAnalysis);
+
+      document.getElementById('mark-watered-today-btn').addEventListener('click', () => {
+        selectLastWateredDate(toLocalISO(getTodayBarcelonaDate()));
+        showToast('¡Genial! Último riego actualizado a hoy en el calendario.');
+      });
+
+      document.querySelectorAll('.filter-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.activeFilter = pill.dataset.filter;
+          renderWeatherBlocks();
+        });
+      });
+
+      document.getElementById('refresh-btn').addEventListener('click', () => {
+        fetchWeatherData(true);
+      });
+
+      document.getElementById('timer-toggle-btn').addEventListener('click', () => {
+        if (!state.recommendedTimerMinutes) return;
+        if (state.timer.visible && state.timer.running) {
+          showToast('El temporizador ya está en marcha');
+          return;
+        }
+        startTimer(state.recommendedTimerMinutes);
+        showToast(`Temporizador iniciado: ${state.recommendedTimerMinutes} minutos`);
+      });
+
+      document.getElementById('timer-pause-btn').addEventListener('click', togglePauseTimer);
+      document.getElementById('timer-reset-btn').addEventListener('click', stopAndHideTimer);
+
+      // Actualización automática al volver a la app o si cambia el día
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkDateRolloverAndAutoRefresh();
+          syncLastWatered(false);
+        }
+      });
+      window.addEventListener('focus', () => {
+        checkDateRolloverAndAutoRefresh();
+        syncLastWatered(false);
+      });
+      setInterval(checkDateRolloverAndAutoRefresh, AUTO_REFRESH_INTERVAL_MS);
+    }
+
+    function initApp() {
+      initToken();
+      loadSavedPreferences();
+      if (loadCachedWeatherForToday()) {
+        updateStatusPill('cache');
+      }
+      bindEvents();
+      renderAll();
+      bindByPicker();
+      updateSyncIdle();
+      syncLastWatered(true);
+      fetchWeatherData(false);
+    }
+
+    function bindByPicker() {
+      const sel = document.getElementById('by-select');
+      if (!sel) return;
+      sel.value = getBy();
+      sel.addEventListener('change', () => {
+        try { window.localStorage.setItem(STORAGE_KEY_BY, sel.value); } catch (e) { /* ignorar */ }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
