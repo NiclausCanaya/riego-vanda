@@ -14,47 +14,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="icon" type="image/x-icon" href="icons/favicon.ico" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
-  <link rel="manifest" href="manifest.webmanifest" id="app-manifest" />
-  <script>
-    /* Arma un manifest dinámico con start_url ?t=TOKEN si hay código (en iOS el ?t= se deja en la barra; en Android/desktop initToken lo saca después).
-       Íconos y start_url van absolutos (un data:/blob: no resuelve rutas relativas).
-       Si no hay token, queda el manifest estático (start_url ./) y la app usa el token de localStorage. */
-    (function () {
-      var TOKEN_KEY = 'vanda_sant_andreu_token';
-      var BASE = 'https://niclauscanaya.github.io/riego-vanda/';
-      var t = '';
-      try {
-        var q = new URLSearchParams(location.search).get('t');
-        var h = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('t');
-        t = (q || h || '').trim();
-      } catch (e) {}
-      if (!t) {
-        try { t = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
-      }
-      if (!t) return;
-      var icons = BASE + 'icons/';
-      var manifest = {
-        id: BASE,
-        name: 'Monitor de Riego Vanda',
-        short_name: 'Riego Vanda',
-        lang: 'es',
-        display: 'standalone',
-        scope: BASE,
-        start_url: BASE + '?t=' + encodeURIComponent(t),
-        theme_color: '#059669',
-        background_color: '#C5E6D4',
-        icons: [
-          { src: icons + 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: icons + 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: icons + 'icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-          { src: icons + 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-        ]
-      };
-      var href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-      var link = document.getElementById('app-manifest');
-      if (link) link.setAttribute('href', href);
-    })();
-  </script>
+  <link rel="manifest" href="manifest.webmanifest" />
 
   <!-- Tipografía Inter para legibilidad limpia en móvil -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
