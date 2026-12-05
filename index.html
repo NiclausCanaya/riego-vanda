@@ -5,6 +5,55 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Monitor de Riego Vanda · Sant Andreu</title>
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Riego Vanda" />
+  <meta name="application-name" content="Riego Vanda" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="icon" type="image/x-icon" href="icons/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" id="app-manifest" />
+  <script>
+    /* Arma un manifest dinámico con start_url ?t=TOKEN si hay código, ANTES de que initToken lo saque de la barra.
+       Íconos y start_url van absolutos (un data:/blob: no resuelve rutas relativas).
+       Si no hay token, queda el manifest estático (start_url ./) y la app usa el token de localStorage. */
+    (function () {
+      var TOKEN_KEY = 'vanda_sant_andreu_token';
+      var BASE = 'https://niclauscanaya.github.io/riego-vanda/';
+      var t = '';
+      try {
+        var q = new URLSearchParams(location.search).get('t');
+        var h = new URLSearchParams(String(location.hash || '').replace(/^#/, '')).get('t');
+        t = (q || h || '').trim();
+      } catch (e) {}
+      if (!t) {
+        try { t = (localStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) {}
+      }
+      if (!t) return;
+      var icons = BASE + 'icons/';
+      var manifest = {
+        id: BASE,
+        name: 'Monitor de Riego Vanda',
+        short_name: 'Riego Vanda',
+        lang: 'es',
+        display: 'standalone',
+        scope: BASE,
+        start_url: BASE + '?t=' + encodeURIComponent(t),
+        theme_color: '#059669',
+        background_color: '#C5E6D4',
+        icons: [
+          { src: icons + 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: icons + 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: icons + 'icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: icons + 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      };
+      var href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      var link = document.getElementById('app-manifest');
+      if (link) link.setAttribute('href', href);
+    })();
+  </script>
 
   <!-- Tipografía Inter para legibilidad limpia en móvil -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -76,15 +125,43 @@
 
     <!-- Estado del riego compartido y quién marca -->
     <div class="flex items-center justify-between gap-2 px-1 -mt-2">
-      <p id="sync-text" class="text-[11px] font-medium text-slate-500 truncate">Riego compartido…</p>
-      <label class="flex items-center gap-1 text-[11px] text-slate-500 shrink-0">
-        Soy
-        <select id="by-select" class="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-700">
-          <option value="">—</option>
-          <option value="Nico">Nico</option>
+      <p id="sync-text" class="text-[11px] font-medium text-slate-500 truncate">
+        Riego compartido…
+      </p>
+      <div class="inline-flex items-center gap-1 text-[11px] text-slate-500 shrink-0">
+        <button
+          id="who-open-btn"
+          type="button"
+          class="rounded-lg px-1 py-0.5 hover:bg-white"
+          aria-haspopup="dialog"
+          aria-controls="who-modal"
+        >
+          Soy
+        </button>
+        <select id="by-select" class="rounded-lg border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] text-slate-700" aria-label="Quién sos">
+          <option value="" disabled selected>elegí…</option>
           <option value="Andrea">Andrea</option>
+          <option value="Nico">Nico</option>
         </select>
-      </label>
+      </div>
+    </div>
+
+    <!-- Primera vez: ¿Quién sos? (Andrea destacada, sin asumir hasta que toquen) -->
+    <div id="who-modal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-4 bg-slate-900/40" role="dialog" aria-modal="true" aria-labelledby="who-title">
+      <div class="w-full max-w-sm rounded-3xl bg-white shadow-xl border border-slate-200 p-5">
+        <h2 id="who-title" class="text-base font-extrabold text-slate-900">¿Quién sos?</h2>
+        <p class="text-xs text-slate-500 mt-1 leading-snug">
+          Lo guardamos en este teléfono para firmar el riego compartido. Se puede cambiar después.
+        </p>
+        <div class="mt-4 flex flex-col gap-2">
+          <button id="who-andrea-btn" type="button" class="w-full py-3 rounded-2xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm">
+            Andrea
+          </button>
+          <button id="who-nico-btn" type="button" class="w-full py-2.5 rounded-2xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 active:scale-[0.98] transition">
+            Nico
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- ================= 1. CONSULTORIO Y CALCULADORA BOTÁNICA ================= -->
@@ -1473,7 +1550,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       if (fromUrl) {
         let saved = false;
         try { window.localStorage.setItem(STORAGE_KEY_TOKEN, fromUrl); saved = true; } catch (e) { /* ignorar */ }
-        // Si quedó guardado en el dispositivo, saco el código de la barra de direcciones
+        // El manifest dinámico del <head> ya se armó con este token, antes de sacarlo de la barra.
         if (saved) {
           try {
             const u = new URL(window.location.href);
@@ -1496,7 +1573,31 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
     }
 
     function getBy() {
-      try { return window.localStorage.getItem(STORAGE_KEY_BY) || ''; } catch (e) { return ''; }
+      try {
+        const v = window.localStorage.getItem(STORAGE_KEY_BY) || '';
+        return (v === 'Andrea' || v === 'Nico') ? v : '';
+      } catch (e) { return ''; }
+    }
+
+    function setBy(name) {
+      if (name !== 'Andrea' && name !== 'Nico') return false;
+      try { window.localStorage.setItem(STORAGE_KEY_BY, name); } catch (e) { /* ignorar */ }
+      const sel = document.getElementById('by-select');
+      if (sel) sel.value = name;
+      hideWhoModal();
+      const pending = readPending();
+      if (pending) pushLastWatered(pending);
+      return true;
+    }
+
+    function showWhoModal() {
+      const modal = document.getElementById('who-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function hideWhoModal() {
+      const modal = document.getElementById('who-modal');
+      if (modal) modal.classList.add('hidden');
     }
 
     async function backendCall(method, body, timeoutMs) {
@@ -1607,6 +1708,12 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
     // Escribe el último riego en el backend (con localStorage como respaldo si falla).
     async function pushLastWatered(iso) {
       if (backendProblem()) { writePending(''); updateSyncIdle(); return; }
+      if (!getBy()) {
+        writePending(iso);
+        setSyncText('Elegí si sos Andrea o Nico para guardar el riego compartido.', 'warn');
+        showWhoModal();
+        return;
+      }
       writePending(iso);
       setSyncText('Guardando riego compartido…', 'info');
       try {
@@ -2751,11 +2858,42 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
 
     function bindByPicker() {
       const sel = document.getElementById('by-select');
-      if (!sel) return;
-      sel.value = getBy();
-      sel.addEventListener('change', () => {
-        try { window.localStorage.setItem(STORAGE_KEY_BY, sel.value); } catch (e) { /* ignorar */ }
-      });
+      const modal = document.getElementById('who-modal');
+      const saved = getBy();
+      if (sel) {
+        sel.value = saved || '';
+        sel.addEventListener('change', (ev) => {
+          ev.stopPropagation();
+          if (sel.value === 'Andrea' || sel.value === 'Nico') setBy(sel.value);
+          else sel.value = getBy() || '';
+        });
+        sel.addEventListener('click', (ev) => ev.stopPropagation());
+      }
+      const openBtn = document.getElementById('who-open-btn');
+      if (openBtn) {
+        openBtn.addEventListener('click', (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest('#by-select')) return;
+          showWhoModal();
+        });
+      }
+      const andreaBtn = document.getElementById('who-andrea-btn');
+      const nicoBtn = document.getElementById('who-nico-btn');
+      if (andreaBtn) andreaBtn.addEventListener('click', () => setBy('Andrea'));
+      if (nicoBtn) nicoBtn.addEventListener('click', () => setBy('Nico'));
+      // Tocar «marcó X» en la línea de estado también abre el selector
+      const sync = document.getElementById('sync-text');
+      if (sync) {
+        sync.classList.add('cursor-pointer');
+        sync.title = 'Cambiar quién sos en este teléfono';
+        sync.addEventListener('click', showWhoModal);
+      }
+      if (modal) {
+        modal.addEventListener('click', (ev) => {
+          if (ev.target === modal && getBy()) hideWhoModal();
+        });
+      }
+      // Primera vez: preguntar. No se asume Andrea hasta que toquen.
+      if (!saved) showWhoModal();
     }
 
     if (document.readyState === 'loading') {

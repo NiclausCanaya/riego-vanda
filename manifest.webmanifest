@@ -1,0 +1,39 @@
+{
+  "id": "./",
+  "name": "Monitor de Riego Vanda",
+  "short_name": "Riego Vanda",
+  "description": "Monitor de riego de la Vanda en Sant Andreu.",
+  "lang": "es",
+  "dir": "ltr",
+  "display": "standalone",
+  "scope": "./",
+  "start_url": "./",
+  "theme_color": "#059669",
+  "background_color": "#C5E6D4",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
