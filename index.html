@@ -309,16 +309,7 @@
             <ul id="report-steps-list" class="space-y-1.5 text-xs text-slate-700"></ul>
             <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
               <p id="report-next-check" class="text-[11px] font-medium text-slate-500"></p>
-              <button
-                id="mark-watered-today-btn"
-                type="button"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 transition"
-              >
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                Marcar riego hecho hoy
-              </button>
+
             </div>
           </div>
         </div>
@@ -543,6 +534,18 @@
           </div>
         </div>
 
+        <!-- Marcar riego hecho hoy: siempre visible (también después de marcar otra fecha) -->
+        <button
+          id="mark-watered-today-btn"
+          type="button"
+          class="w-full py-3 px-4 rounded-2xl text-sm font-extrabold bg-emerald-50 text-emerald-700 border-2 border-emerald-200 hover:bg-emerald-100 active:scale-[0.99] transition flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Marcar riego hecho hoy
+        </button>
+
         <!-- Botón de verificación con el Botánico Experto -->
         <button
           id="analyze-botanist-btn"
@@ -631,11 +634,51 @@
       <div id="weather-blocks-container" class="space-y-4"></div>
     </section>
 
+
+    <!-- ================= 3. HISTORIAL DE RIEGOS ================= -->
+    <section id="history-section" aria-label="Historial de riegos" class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <button id="history-toggle" type="button" aria-expanded="false" aria-controls="history-body" class="w-full flex items-center justify-between gap-2 px-4 py-3.5 text-left">
+        <span class="flex items-center gap-2 min-w-0">
+          <span class="text-sm font-extrabold text-slate-900 tracking-tight">Historial de riegos</span>
+          <span id="history-count" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600"></span>
+        </span>
+        <svg id="history-chevron" class="w-4 h-4 text-slate-500 transition-transform duration-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+      <div id="history-body" class="hidden px-4 pb-4">
+        <p id="history-status" class="text-[11px] font-medium text-slate-500 mb-2"></p>
+        <ul id="history-list" class="space-y-2"></ul>
+        <button id="history-more-btn" type="button" class="hidden mt-3 w-full py-2.5 rounded-2xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-[0.99] transition">
+          Ver más
+        </button>
+      </div>
+    </section>
+
     <footer class="text-center pt-2 pb-4">
       <p class="text-[11px] text-slate-400">
         Sant Andreu, Barcelona (41.435° N, 2.189° E) · Datos vía Open-Meteo
       </p>
     </footer>
+  </div>
+
+
+  <!-- Visor de foto del historial -->
+  <div id="photo-viewer" class="hidden fixed inset-0 z-[90] bg-slate-950/95 flex flex-col" role="dialog" aria-modal="true" aria-label="Foto del riego">
+    <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
+      <p id="photo-viewer-title" class="text-xs font-bold text-white/90 truncate"></p>
+      <button id="photo-viewer-close" type="button" class="px-3 py-2 rounded-2xl bg-white/15 text-white text-xs font-bold hover:bg-white/25 active:scale-95 transition">Cerrar</button>
+    </div>
+    <div class="flex-1 min-h-0 flex items-center justify-center px-3">
+      <img id="photo-viewer-img" alt="Foto de las raíces" class="max-w-full max-h-full object-contain rounded-xl" />
+      <div id="photo-viewer-fallback" class="hidden flex flex-col items-center gap-2 text-white/80 text-xs font-semibold">
+        <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        No se pudo cargar la vista previa
+      </div>
+    </div>
+    <div class="px-4 pt-2 pb-5 text-center">
+      <a id="photo-viewer-drive" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 active:scale-95 transition">Abrir en Drive</a>
+    </div>
   </div>
 
   <!-- ================= MODAL DE CÁMARA TRASERA EN VIVO ================= -->
@@ -1696,7 +1739,9 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       try {
         let response;
         if (method === 'GET') {
-          const url = BACKEND_URL + '?action=' + encodeURIComponent(body.action) + '&t=' + encodeURIComponent(appToken);
+          const url = BACKEND_URL + '?action=' + encodeURIComponent(body.action) + '&t=' + encodeURIComponent(appToken) +
+            (body.limit != null ? '&limit=' + encodeURIComponent(body.limit) : '') +
+            (body.offset != null ? '&offset=' + encodeURIComponent(body.offset) : '');
           response = await fetch(url, { method: 'GET', signal: ctrl ? ctrl.signal : undefined });
         } else {
           // text/plain evita el preflight CORS que Apps Script no contesta
@@ -1711,6 +1756,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
         const data = await response.json();
         if (!data || data.ok !== true) {
           const err = new Error((data && data.message) || 'Respuesta inválida del servicio');
+          err.code = data && data.error;
           if (data && data.error === 'token') {
             err.userMessage = 'El código de acceso no es válido. Pedile a Nico el link completo.';
           } else if (data && (data.error === 'sin_clave' || data.error === 'gemini')) {
@@ -1848,6 +1894,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
           }
         }
         const txt = describeSync(r.by, r.updatedAt, r.rego || rego, conExtras) + aviso;
+        refreshHistorialIfOpen();
         setSyncText(txt, aviso ? 'warn' : 'ok');
       } catch (err) {
         setSyncText('No pude guardar el riego compartido; queda en este dispositivo y reintento después.', 'warn');
@@ -1911,6 +1958,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
         if (r.lastWateredISO) {
           applyRemoteWatering(r.lastWateredISO);
           setSyncText(describeSync(r.by, r.updatedAt, r.rego, !!(r.fotoUrl && (r.diagnostico || r.minutos != null))), 'ok');
+          refreshHistorialIfOpen();
         } else if (state.lastWateredISO) {
           // Backend vacío y dato local previo: lo subo una vez
           await pushLastWatered(state.lastWateredISO);
@@ -3036,10 +3084,194 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
       bindTokenPaste();
       renderAll();
       bindByPicker();
+      bindHistorial();
       updateTokenNeededBox();
       updateSyncIdle();
       syncLastWatered(true);
       fetchWeatherData(false);
+    }
+
+    // =========================================================================
+    // HISTORIAL DE RIEGOS (solo lectura, backend: GET action=getHistorial)
+    // =========================================================================
+    const HIST_PAGE = 10;
+    const hist = { filas: [], total: 0, hayMas: false, open: false, loading: false, loaded: false, unavailable: false };
+
+    function histStatus(text, tone) {
+      const el = document.getElementById('history-status');
+      if (!el) return;
+      el.textContent = text || '';
+      el.className = 'text-[11px] font-medium mb-2 ' + (tone === 'warn' ? 'text-amber-700' : 'text-slate-500');
+      el.classList.toggle('hidden', !text);
+    }
+
+    function fechaCorta(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+      if (!m) return String(iso || '');
+      const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+      return Number(m[3]) + ' ' + meses[Number(m[2]) - 1] + ' ' + m[1];
+    }
+
+    // 'yyyy-MM-dd HH:mm:ss' (Madrid) -> '5 dic 2026, 12:48'
+    function registroLegible(s) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(s || ''));
+      if (!m) return String(s || '');
+      return fechaCorta(m[1] + '-' + m[2] + '-' + m[3]) + ', ' + m[4] + ':' + m[5];
+    }
+
+    function driveIdFromUrl(url, given) {
+      if (given && /^[A-Za-z0-9_-]{10,}$/.test(String(given))) return String(given);
+      const s = String(url || '');
+      const m = s.match(/\/d\/([A-Za-z0-9_-]{10,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+      return m ? m[1] : '';
+    }
+
+    function thumbUrl(id) {
+      return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400';
+    }
+
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    const ICONO_FOTO = '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>';
+
+    function renderHistorial() {
+      const list = document.getElementById('history-list');
+      const more = document.getElementById('history-more-btn');
+      const count = document.getElementById('history-count');
+      if (!list) return;
+      if (count) {
+        count.textContent = hist.total ? String(hist.total) : '';
+        count.classList.toggle('hidden', !hist.total);
+      }
+      if (more) more.classList.toggle('hidden', !hist.hayMas);
+      if (!hist.filas.length) {
+        list.innerHTML = '';
+        if (hist.loaded && !hist.unavailable) histStatus('Todavía no hay riegos registrados.', 'info');
+        return;
+      }
+      list.innerHTML = hist.filas.map((f, i) => {
+        const tieneVeredicto = !!(f.diagnostico || f.minutos != null || f.fotoUrl);
+        const id = driveIdFromUrl(f.fotoUrl, f.fotoId);
+        let foto = '';
+        if (f.fotoUrl) {
+          foto = `
+            <button type="button" data-hist-foto="${i}" class="hist-thumb relative w-16 h-16 shrink-0 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400" aria-label="Ver la foto del riego en grande">
+              <span class="hist-thumb-fallback absolute inset-0 flex items-center justify-center">${ICONO_FOTO}</span>
+              ${id ? `<img src="${esc(thumbUrl(id))}" alt="" loading="lazy" referrerpolicy="no-referrer" class="relative w-full h-full object-cover" onerror="this.remove()" />` : ''}
+            </button>`;
+        }
+        return `
+          <li class="flex items-start gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/60">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="text-sm font-extrabold text-slate-900">Riego: ${esc(fechaCorta(f.fecha))}</p>
+                ${tieneVeredicto ? '' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200/80 text-slate-600">sin veredicto</span>'}
+              </div>
+              <p class="text-[11px] text-slate-500">Registrado: ${esc(f.registroMadrid ? registroLegible(f.registroMadrid) : '—')}</p>
+              <p class="text-[11px] text-slate-600">Regó: <span class="font-bold">${esc(f.rego || '—')}</span> · Registró: <span class="font-bold">${esc(f.registro || '—')}</span></p>
+              ${f.diagnostico ? `<p class="text-xs text-slate-700 leading-snug">${esc(f.diagnostico)}</p>` : ''}
+              ${f.minutos != null ? `<p class="text-[11px] font-semibold text-emerald-700">Fuentón: ${esc(f.minutos)} min</p>` : ''}
+            </div>
+            ${foto}
+          </li>`;
+      }).join('');
+    }
+
+    async function loadHistorial(reset) {
+      if (hist.loading) return;
+      const problem = backendProblem();
+      if (problem) { histStatus(problem, 'warn'); return; }
+      hist.loading = true;
+      if (reset) histStatus('Cargando historial…', 'info');
+      const offset = reset ? 0 : hist.filas.length;
+      try {
+        const r = await backendCall('GET', { action: 'getHistorial', limit: HIST_PAGE, offset }, 20000);
+        const filas = Array.isArray(r.filas) ? r.filas : [];
+        hist.filas = reset ? filas : hist.filas.concat(filas);
+        hist.total = Number(r.total) || hist.filas.length;
+        hist.hayMas = !!r.hayMas;
+        hist.loaded = true;
+        hist.unavailable = false;
+        histStatus('', 'info');
+        renderHistorial();
+      } catch (err) {
+        if (err && err.code === 'accion') {
+          // Backend actual (v3) sin endpoint de historial
+          hist.unavailable = true;
+          hist.loaded = true;
+          hist.filas = [];
+          hist.hayMas = false;
+          renderHistorial();
+          histStatus('Historial disponible cuando se actualice el Apps Script.', 'warn');
+        } else if (err && err.code === 'token') {
+          histStatus(err.userMessage || 'El código de acceso no es válido.', 'warn');
+        } else {
+          histStatus('No pude cargar el historial; probá de nuevo en un rato.', 'warn');
+        }
+      } finally {
+        hist.loading = false;
+      }
+    }
+
+    function setHistoryOpen(open) {
+      hist.open = open;
+      const body = document.getElementById('history-body');
+      const toggle = document.getElementById('history-toggle');
+      const chev = document.getElementById('history-chevron');
+      if (body) body.classList.toggle('hidden', !open);
+      if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (chev) chev.classList.toggle('rotate-180', open);
+    }
+
+    // Se llama al marcar un riego (y al sincronizar): si el historial está abierto, lo refresca.
+    function refreshHistorialIfOpen() {
+      if (hist.open) loadHistorial(true);
+    }
+
+    // ---- Visor de foto
+    function openPhotoViewer(f) {
+      const v = document.getElementById('photo-viewer');
+      const img = document.getElementById('photo-viewer-img');
+      const fb = document.getElementById('photo-viewer-fallback');
+      const link = document.getElementById('photo-viewer-drive');
+      const title = document.getElementById('photo-viewer-title');
+      if (!v || !f || !f.fotoUrl) return;
+      const id = driveIdFromUrl(f.fotoUrl, f.fotoId);
+      title.textContent = 'Riego del ' + fechaCorta(f.fecha);
+      link.href = f.fotoUrl;
+      fb.classList.add('hidden');
+      img.classList.remove('hidden');
+      img.onerror = () => { img.classList.add('hidden'); fb.classList.remove('hidden'); };
+      img.onload = () => { img.classList.remove('hidden'); fb.classList.add('hidden'); };
+      img.src = id ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1600' : f.fotoUrl;
+      v.classList.remove('hidden');
+    }
+
+    function closePhotoViewer() {
+      const v = document.getElementById('photo-viewer');
+      if (v) v.classList.add('hidden');
+    }
+
+    function bindHistorial() {
+      const toggle = document.getElementById('history-toggle');
+      if (toggle) toggle.addEventListener('click', () => {
+        setHistoryOpen(!hist.open);
+        if (hist.open) loadHistorial(true);
+      });
+      const more = document.getElementById('history-more-btn');
+      if (more) more.addEventListener('click', () => loadHistorial(false));
+      const list = document.getElementById('history-list');
+      if (list) list.addEventListener('click', (ev) => {
+        const b = ev.target && ev.target.closest && ev.target.closest('[data-hist-foto]');
+        if (!b) return;
+        openPhotoViewer(hist.filas[Number(b.dataset.histFoto)]);
+      });
+      const close = document.getElementById('photo-viewer-close');
+      if (close) close.addEventListener('click', closePhotoViewer);
+      const viewer = document.getElementById('photo-viewer');
+      if (viewer) viewer.addEventListener('click', (ev) => { if (ev.target === viewer) closePhotoViewer(); });
     }
 
     function bindByPicker() {
