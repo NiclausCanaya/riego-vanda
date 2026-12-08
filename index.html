@@ -1796,14 +1796,22 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       state.calendarViewYear = parsed.getFullYear();
       state.calendarViewMonth = parsed.getMonth();
       state.botanistVerdict = null;
-      state.verdictExtra = null; // el veredicto quedó viejo respecto del nuevo riego
+      // El veredicto pendiente solo vale para un riego de hoy: si la otra persona ya marcó hoy, se descarta.
+      if (iso === hoyMadridISO()) state.verdictExtra = null;
       saveLastWateredDate();
       renderAll();
       return true;
     }
 
+    // Fecha de hoy en Madrid ('YYYY-MM-DD').
+    function hoyMadridISO() {
+      return getBarcelonaNowParts().iso;
+    }
+
     // Escribe el último riego en el backend (con localStorage como respaldo si falla).
-    // rego = quién regó. El veredicto y la foto de esta sesión (state.verdictExtra) viajan con este riego una sola vez.
+    // rego = quién regó. El veredicto y la foto de esta sesión (state.verdictExtra) viajan con este riego una sola vez,
+    // y SOLO si el riego marcado es de hoy (Madrid). Con otra fecha se guarda solo el riego y quién regó,
+    // y el veredicto queda pendiente para un «regado hoy» posterior de la sesión.
     async function pushLastWatered(iso, rego) {
       if (backendProblem()) { writePending(''); updateSyncIdle(); return; }
       if (!getBy()) {
@@ -1814,7 +1822,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       }
       writePending(iso, rego);
       setSyncText('Guardando riego compartido…', 'info');
-      const extra = state.verdictExtra;
+      const extra = (iso === hoyMadridISO()) ? state.verdictExtra : null;
       const body = { action: 'setRiego', iso, by: getBy() };
       if (rego) body.rego = rego;
       if (extra) {
@@ -1851,7 +1859,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       state.pendingWatering = { iso, toast: toast || '' };
       const modal = document.getElementById('rego-modal');
       const note = document.getElementById('rego-extra-note');
-      if (note) note.classList.toggle('hidden', !state.verdictExtra);
+      if (note) note.classList.toggle('hidden', !(state.verdictExtra && iso === hoyMadridISO()));
       const sub = document.getElementById('rego-sub');
       if (sub) {
         const f = formatSpanishDate(iso);
