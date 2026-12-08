@@ -143,6 +143,28 @@
       </div>
     </div>
 
+    <!-- ¿Quién regó? (se pregunta al marcar «regado hoy» o una fecha del calendario) -->
+    <div id="rego-modal" class="hidden fixed inset-0 z-[85] flex items-end sm:items-center justify-center p-4 bg-slate-900/40" role="dialog" aria-modal="true" aria-labelledby="rego-title">
+      <div class="w-full max-w-sm rounded-3xl bg-white shadow-xl border border-slate-200 p-5">
+        <h2 id="rego-title" class="text-base font-extrabold text-slate-900">¿Quién regó?</h2>
+        <p id="rego-sub" class="text-xs text-slate-500 mt-1 leading-snug">Se guarda junto con el riego compartido.</p>
+        <p id="rego-extra-note" class="hidden mt-2 text-[11px] font-semibold text-emerald-700 leading-snug">
+          Se guarda también el veredicto y la foto de esta consulta.
+        </p>
+        <div class="mt-4 flex flex-col gap-2">
+          <button id="rego-andrea-btn" type="button" data-rego="Andrea" class="w-full py-3 rounded-2xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.98] transition shadow-sm">
+            Andrea
+          </button>
+          <button id="rego-nico-btn" type="button" data-rego="Nico" class="w-full py-2.5 rounded-2xl text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 active:scale-[0.98] transition">
+            Nico
+          </button>
+          <button id="rego-cancel-btn" type="button" class="w-full py-2 rounded-2xl text-xs font-semibold text-slate-500 hover:text-slate-700 transition">
+            Cancelar (no marcar riego)
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ================= 1. CONSULTORIO Y CALCULADORA BOTÁNICA ================= -->
     <section
       id="calculator-card"
@@ -762,7 +784,8 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
      * Puntas apicales verdes o violáceas brillantes = crecimiento activo con mayor demanda hídrica.
 2) FISIOLOGÍA DE VANDA EN INTERIOR DE BARCELONA (MUY IMPORTANTE):
    - La planta vive en INTERIOR luminoso (18–22 °C de día, 15–18 °C de noche), NO a la intemperie.
-   - Las mínimas nocturnas EXTERIORES de 4–10 °C en Barcelona NO congelan la planta; al contrario, en invierno suele haber calefacción encendida en el piso, lo que seca el aire interior mucho más que la humedad relativa exterior.
+   - Las mínimas nocturnas EXTERIORES de 4–10 °C en Barcelona NO congelan la planta; no la tratés como si estuviera a la intemperie.
+   - La vivienda no tiene calefacción y no se usa; no la menciones ni la consideres.
    - El clima exterior te sirve para evaluar: radiación solar/nubosidad (velocidad de fotosíntesis y secado), hora exacta de la puesta del sol (margen de horas de luz para secar antes de la noche) y tendencia ambiental.
    - ERROR GRAVE QUE DEBÉS EVITAR: Nunca recetes un simple remojo de 5–10 minutos a una Vanda a raíz desnuda que lleva 4, 5 o más días sin regarse y tiene raíces gris plateado/secas. El velamen deshidratado de la Vanda necesita inmersión suficiente para saturarse por completo hasta ponerse verde brillante y turgente:
      * 0 min (No regar hoy): si las raíces en la foto aún se ven mayormente verdes/húmedas, si hay riesgo de pudrición activa húmeda, o si ya pasó la hora límite y quedan menos de ~3 horas de luz natural antes del ocaso (en ese caso prescribí 0 min hoy e indicá los minutos exactos para mañana temprano).
@@ -1015,6 +1038,8 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       calendarViewMonth: initialBarcelonaToday.getMonth(),
       isAnalyzing: false,
       botanistVerdict: null,
+      verdictExtra: null, // {diagnostico, minutos, foto:{base64,mimeType}} del último veredicto, hasta que se guarde con un riego
+      pendingWatering: null, // {iso, toast} mientras se pregunta «¿Quién regó?»
 
       activeFilter: 'all', // 'all' | '0' | '1' | '2' | '3'
       daysData: buildDynamicFallbackDays(),
@@ -1407,6 +1432,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
         state.calendarViewYear = todayDate.getFullYear();
         state.calendarViewMonth = todayDate.getMonth();
         state.botanistVerdict = null;
+        state.verdictExtra = null;
         fetchWeatherData(false);
         return;
       }
@@ -1644,7 +1670,7 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       if (sel) sel.value = name;
       hideWhoModal();
       const pending = readPending();
-      if (pending) pushLastWatered(pending);
+      if (pending) pushLastWatered(pending.iso, pending.rego);
       return true;
     }
 
@@ -1727,7 +1753,8 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
         (tone === 'ok' ? 'text-emerald-700' : tone === 'warn' ? 'text-amber-700' : 'text-slate-500');
     }
 
-    function describeSync(by, updatedAt) {
+    // «Riego compartido · regó X · marcó Y · fecha». Si rego está vacío (filas viejas), queda como antes.
+    function describeSync(by, updatedAt, rego, conExtras) {
       let when = '';
       const d = updatedAt ? new Date(updatedAt) : null;
       if (d && !isNaN(d.getTime())) {
@@ -1737,15 +1764,26 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
           });
         } catch (e) { /* ignorar */ }
       }
-      return 'Riego compartido' + (by ? ' · marcó ' + by : '') + when;
+      return 'Riego compartido' + (rego ? ' · regó ' + rego : '') + (by ? ' · marcó ' + by : '') + when +
+        (conExtras ? ' · con veredicto y foto' : '');
     }
 
+    // Pendiente de subir: {iso, rego}. También lee el formato viejo (solo el ISO como texto).
     function readPending() {
-      try { return window.localStorage.getItem(STORAGE_KEY_PENDING) || ''; } catch (e) { return ''; }
-    }
-    function writePending(iso) {
       try {
-        if (iso) window.localStorage.setItem(STORAGE_KEY_PENDING, iso);
+        const raw = window.localStorage.getItem(STORAGE_KEY_PENDING) || '';
+        if (!raw) return null;
+        if (raw.charAt(0) === '{') {
+          const o = JSON.parse(raw);
+          if (o && typeof o.iso === 'string' && o.iso) return { iso: o.iso, rego: (o.rego === 'Andrea' || o.rego === 'Nico') ? o.rego : '' };
+          return null;
+        }
+        return { iso: raw, rego: '' };
+      } catch (e) { return null; }
+    }
+    function writePending(iso, rego) {
+      try {
+        if (iso) window.localStorage.setItem(STORAGE_KEY_PENDING, JSON.stringify({ iso, rego: rego || '' }));
         else window.localStorage.removeItem(STORAGE_KEY_PENDING);
       } catch (e) { /* ignorar */ }
     }
@@ -1758,29 +1796,88 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       state.calendarViewYear = parsed.getFullYear();
       state.calendarViewMonth = parsed.getMonth();
       state.botanistVerdict = null;
+      state.verdictExtra = null; // el veredicto quedó viejo respecto del nuevo riego
       saveLastWateredDate();
       renderAll();
       return true;
     }
 
     // Escribe el último riego en el backend (con localStorage como respaldo si falla).
-    async function pushLastWatered(iso) {
+    // rego = quién regó. El veredicto y la foto de esta sesión (state.verdictExtra) viajan con este riego una sola vez.
+    async function pushLastWatered(iso, rego) {
       if (backendProblem()) { writePending(''); updateSyncIdle(); return; }
       if (!getBy()) {
-        writePending(iso);
+        writePending(iso, rego);
         setSyncText('Elegí si sos Andrea o Nico para guardar el riego compartido.', 'warn');
         showWhoModal();
         return;
       }
-      writePending(iso);
+      writePending(iso, rego);
       setSyncText('Guardando riego compartido…', 'info');
+      const extra = state.verdictExtra;
+      const body = { action: 'setRiego', iso, by: getBy() };
+      if (rego) body.rego = rego;
+      if (extra) {
+        body.veredicto = { diagnostico: extra.diagnostico, minutos: extra.minutos };
+        if (extra.foto && extra.foto.base64) body.foto = { base64: extra.foto.base64, mimeType: extra.foto.mimeType || 'image/jpeg' };
+      }
       try {
-        const r = await backendCall('POST', { action: 'setRiego', iso, by: getBy() }, 20000);
+        const r = await backendCall('POST', body, extra ? 45000 : 20000);
         writePending('');
-        setSyncText(describeSync(r.by, r.updatedAt), 'ok');
+        let conExtras = false;
+        let aviso = '';
+        if (extra) {
+          // Se usa una sola vez: se limpia siempre que el backend respondió (no se reutiliza en otro riego).
+          if (state.verdictExtra === extra) state.verdictExtra = null;
+          const guardado = r && (r.veredictoGuardado === true || r.fotoGuardada === true);
+          if (!guardado && r && r.veredictoGuardado === undefined && r.fotoGuardada === undefined) {
+            aviso = ' · ojo: el backend no guardó veredicto ni foto (falta actualizar Apps Script)';
+          } else if (r && body.foto && r.fotoGuardada === false) {
+            conExtras = r.veredictoGuardado === true;
+            aviso = ' · la foto no se pudo subir a Drive';
+          } else {
+            conExtras = !!guardado;
+          }
+        }
+        const txt = describeSync(r.by, r.updatedAt, r.rego || rego, conExtras) + aviso;
+        setSyncText(txt, aviso ? 'warn' : 'ok');
       } catch (err) {
         setSyncText('No pude guardar el riego compartido; queda en este dispositivo y reintento después.', 'warn');
       }
+    }
+
+    // ¿Quién regó? Paso rápido antes de guardar un riego.
+    function askWhoWatered(iso, toast) {
+      state.pendingWatering = { iso, toast: toast || '' };
+      const modal = document.getElementById('rego-modal');
+      const note = document.getElementById('rego-extra-note');
+      if (note) note.classList.toggle('hidden', !state.verdictExtra);
+      const sub = document.getElementById('rego-sub');
+      if (sub) {
+        const f = formatSpanishDate(iso);
+        sub.textContent = 'Riego del ' + (f && f.fullDate ? f.fullDate : iso) + '. Se guarda junto con el riego compartido.';
+      }
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function hideRegoModal() {
+      const modal = document.getElementById('rego-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmWhoWatered(rego) {
+      const pw = state.pendingWatering;
+      state.pendingWatering = null;
+      hideRegoModal();
+      if (!pw) return;
+      commitWatering(pw.iso, rego);
+      if (pw.toast) showToast(pw.toast);
+    }
+
+    function cancelWhoWatered() {
+      state.pendingWatering = null;
+      hideRegoModal();
+      closeCalendar();
     }
 
     function updateSyncIdle() {
@@ -1798,14 +1895,14 @@ Tu tarea es emitir un veredicto de riego por inmersión en fuentón con precisi�
       try {
         const pending = readPending();
         if (pending) {
-          await pushLastWatered(pending);
+          await pushLastWatered(pending.iso, pending.rego);
           if (!readPending()) return;
         }
         const r = await backendCall('GET', { action: 'getRiego' }, 15000);
         if (readPending()) return; // el usuario marcó algo mientras consultaba
         if (r.lastWateredISO) {
           applyRemoteWatering(r.lastWateredISO);
-          setSyncText(describeSync(r.by, r.updatedAt), 'ok');
+          setSyncText(describeSync(r.by, r.updatedAt, r.rego, !!(r.fotoUrl && (r.diagnostico || r.minutos != null))), 'ok');
         } else if (state.lastWateredISO) {
           // Backend vacío y dato local previo: lo subo una vez
           await pushLastWatered(state.lastWateredISO);
@@ -1870,6 +1967,8 @@ ${weatherBrief}
 
 Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescripción exacta de minutos en fuentón.`;
 
+        const sentPhotoBase64 = state.photoBase64;
+        const sentPhotoMime = state.photoMimeType || 'image/jpeg';
         const payload = {
           systemInstruction: {
             parts: [{ text: BOTANIST_SYSTEM_PROMPT }],
@@ -1930,6 +2029,16 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
 
         const verdict = JSON.parse(rawText);
         state.botanistVerdict = verdict;
+        // Para guardarlo con el próximo riego marcado: rootDiagnosis = diagnóstico, minutesRecommended = minutos de fuentón,
+        // y la misma foto comprimida (~1024 px) que se le mandó a Gemini. Solo si la foto era válida.
+        const minRec = Number(verdict.minutesRecommended);
+        state.verdictExtra = (verdict.isRootPhotoValid !== false && isFinite(minRec))
+          ? {
+              diagnostico: String(verdict.rootDiagnosis || '').slice(0, 500),
+              minutos: Math.round(minRec),
+              foto: { base64: sentPhotoBase64, mimeType: sentPhotoMime },
+            }
+          : null;
         showToast(
           verdict.isRootPhotoValid
             ? 'Veredicto botánico listo'
@@ -1960,7 +2069,7 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
       renderCalendar();
     }
 
-    function selectLastWateredDate(isoStr) {
+    function selectLastWateredDate(isoStr, toastMsg) {
       const parsed = parseLocalISO(isoStr);
       if (!parsed) return;
       const today = getTodayBarcelonaDate();
@@ -1968,14 +2077,22 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
         showToast('No podés marcar una fecha futura');
         return;
       }
+      closeCalendar();
+      askWhoWatered(isoStr, toastMsg);
+    }
+
+    // Marca el riego (después de «¿Quién regó?») y lo guarda con el veredicto de la sesión, si lo hay.
+    function commitWatering(isoStr, rego) {
+      const parsed = parseLocalISO(isoStr);
+      if (!parsed) return;
       state.lastWateredISO = isoStr;
       state.calendarViewYear = parsed.getFullYear();
       state.calendarViewMonth = parsed.getMonth();
-      state.botanistVerdict = null;
+      state.botanistVerdict = null; // el veredicto viejo ya no vale; state.verdictExtra viaja con este riego
       saveLastWateredDate();
       closeCalendar();
       renderCalculator();
-      pushLastWatered(isoStr);
+      pushLastWatered(isoStr, rego);
     }
 
     function renderCalendar() {
@@ -2623,6 +2740,7 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
       state.photoMimeType = mimeType || 'image/jpeg';
       state.photoFileName = fileName || 'Foto de raíces';
       state.botanistVerdict = null;
+      state.verdictExtra = null;
 
       document.getElementById('root-photo-preview').src = dataUrl;
       document.getElementById('photo-file-name').textContent = state.photoFileName;
@@ -2782,6 +2900,7 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
       state.photoBase64 = null;
       state.photoFileName = '';
       state.botanistVerdict = null;
+      state.verdictExtra = null;
       document.getElementById('photo-camera-input').value = '';
       document.getElementById('photo-gallery-input').value = '';
       document.getElementById('photo-preview-box').classList.add('hidden');
@@ -2858,8 +2977,7 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
       document.getElementById('analyze-botanist-btn').addEventListener('click', runExpertBotanistAnalysis);
 
       document.getElementById('mark-watered-today-btn').addEventListener('click', () => {
-        selectLastWateredDate(toLocalISO(getTodayBarcelonaDate()));
-        showToast('¡Genial! Último riego actualizado a hoy en el calendario.');
+        selectLastWateredDate(toLocalISO(getTodayBarcelonaDate()), '¡Genial! Último riego actualizado a hoy en el calendario.');
       });
 
       document.querySelectorAll('.filter-pill').forEach((pill) => {
@@ -2936,6 +3054,15 @@ Emití un diagnóstico clínico de las raíces que ves en la imagen y la prescri
           showWhoModal();
         });
       }
+      // ¿Quién regó?
+      ['rego-andrea-btn', 'rego-nico-btn'].forEach((id) => {
+        const b = document.getElementById(id);
+        if (b) b.addEventListener('click', () => confirmWhoWatered(b.dataset.rego));
+      });
+      const regoCancel = document.getElementById('rego-cancel-btn');
+      if (regoCancel) regoCancel.addEventListener('click', cancelWhoWatered);
+      const regoModal = document.getElementById('rego-modal');
+      if (regoModal) regoModal.addEventListener('click', (ev) => { if (ev.target === regoModal) cancelWhoWatered(); });
       const andreaBtn = document.getElementById('who-andrea-btn');
       const nicoBtn = document.getElementById('who-nico-btn');
       if (andreaBtn) andreaBtn.addEventListener('click', () => setBy('Andrea'));
